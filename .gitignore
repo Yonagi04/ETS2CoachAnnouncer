@@ -6,8 +6,10 @@ __pycache__/
 .venv/
 venv/
 
-# Build & native test binaries
+# Build, PyInstaller & Release outputs
 /build/
+/dist/
+/release/
 *.exe
 *.obj
 *.exp
