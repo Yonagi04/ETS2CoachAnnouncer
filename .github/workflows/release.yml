@@ -32,9 +32,13 @@ jobs:
       - name: Build ETS2CoachSidecar.dll and native bridge test
         shell: pwsh
         run: |
+          $bridgeTest = Join-Path "${{ runner.temp }}" "etscoach-test-bridge.exe"
           g++ -std=c++17 -O2 -static -shared -Iinclude bridge.cpp bridge.def -o ETS2CoachSidecar.dll
-          g++ -std=c++17 -Iinclude test_bridge.cpp -o "$env:TEMP\etscoach-test-bridge.exe"
-          & "$env:TEMP\etscoach-test-bridge.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          g++ -std=c++17 -static -Iinclude test_bridge.cpp -o $bridgeTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $bridgeTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run full test suite
         shell: pwsh
@@ -42,21 +46,25 @@ jobs:
           COACH_BRIDGE_TEST: ${{ runner.temp }}\etscoach-test-bridge.exe
         run: |
           python -m unittest -v test_coach test_speech test_webui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build standalone EXE and release zip
         shell: pwsh
         run: |
           $ver = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.version || 'v0.4' }}" }
           python tools/build_release.py --version $ver
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Smoke test frozen EXE in isolated directory
         shell: pwsh
         run: |
-          $tmp = Join-Path $env:TEMP "ets2-exe-smoke"
+          $tmp = Join-Path "${{ runner.temp }}" "ets2-exe-smoke"
           New-Item -ItemType Directory -Force -Path $tmp | Out-Null
           Copy-Item dist\ETS2CoachAnnouncer.exe $tmp\
           & "$tmp\ETS2CoachAnnouncer.exe" --demo --no-voice
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & "$tmp\ETS2CoachAnnouncer.exe" --preview approach --stop wien --no-voice
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
