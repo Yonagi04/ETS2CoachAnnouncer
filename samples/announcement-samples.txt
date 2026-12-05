@@ -1,0 +1,256 @@
+ETS2 Coach Sidecar 播报文案对照（已选择 C 版完整仪式感）
+示例：开往杜塞尔多夫，途经科隆。
+三种风格 × 六个场景 × 四种语言，共 72 条。
+语种顺序：英语 → 中文 → 德语 → 日语。
+
+============================================================
+A：正式温和
+============================================================
+
+English / en
+
+始发后 / welcome
+Welcome aboard our service to Düsseldorf. Our next stop is Cologne. We have now departed. Please fasten your seat belt and make sure your hand luggage is safely stowed. We wish you a pleasant journey.
+
+中途再次出发后 / next
+We are now continuing our journey. Our next stop is Düsseldorf. Please fasten your seat belt and remain seated while the coach is moving. Thank you.
+
+中途站到站前 / approach
+We will shortly be arriving at Cologne. If you are leaving us here, please gather your belongings and remain seated until the coach has come to a complete stop.
+
+中途站到站后 / arrive
+We have arrived at Cologne. If you are leaving us here, please take all your belongings and mind your step. Passengers travelling further should remain on board until we depart again.
+
+终点到站前 / approach_terminal
+We will shortly be arriving at our final stop, Düsseldorf. Please check that you have all your belongings, including items on your seat and in the overhead rack. Remain seated until the coach has stopped.
+
+终点到站后 / arrive_terminal
+We have arrived at our final stop, Düsseldorf. All passengers are kindly requested to leave the coach, taking all their belongings. Thank you for travelling with us, and we wish you a pleasant onward journey.
+
+中文 / zh
+
+始发后 / welcome
+各位乘客，欢迎乘坐本次班车。本次班车开往杜塞尔多夫，下一站是科隆。车辆已经出发，请系好安全带，并将随身行李妥善放置。祝您旅途愉快。
+
+中途再次出发后 / next
+各位乘客，车辆已再次出发，下一站是杜塞尔多夫。行驶中请系好安全带，保持就座。感谢您的配合。
+
+中途站到站前 / approach
+各位乘客，前方即将到达科隆站。请在本站下车的乘客提前整理随身物品，待车辆停稳后再起身下车。
+
+中途站到站后 / arrive
+科隆站到了。请下车的乘客带好随身行李，注意脚下安全。继续乘车的乘客请留在车内，等候车辆再次出发。
+
+终点到站前 / approach_terminal
+各位乘客，前方即将到达本次班车的终点站，杜塞尔多夫。请检查座位和行李架，确认随身物品已收齐。待车辆停稳后，再有序下车。
+
+终点到站后 / arrive_terminal
+本次班车的终点站，杜塞尔多夫站到了。请全体乘客携带好随身物品，有序下车。感谢您的乘坐，祝您接下来的旅途顺利。
+
+Deutsch / de
+
+始发后 / welcome
+Liebe Fahrgäste, herzlich willkommen an Bord unseres Busses nach Düsseldorf. Unser nächster Halt ist Köln. Wir sind nun abgefahren. Bitte legen Sie Ihren Sicherheitsgurt an und verstauen Sie Ihr Handgepäck sicher. Wir wünschen Ihnen eine angenehme Reise.
+
+中途再次出发后 / next
+Liebe Fahrgäste, wir setzen unsere Fahrt fort. Unser nächster Halt ist Düsseldorf. Bitte legen Sie Ihren Sicherheitsgurt an und bleiben Sie während der Fahrt sitzen. Vielen Dank.
+
+中途站到站前 / approach
+Liebe Fahrgäste, wir erreichen in Kürze Köln. Wenn Sie hier aussteigen, bereiten Sie bitte Ihr Gepäck vor. Bleiben Sie sitzen, bis der Bus vollständig zum Stillstand gekommen ist.
+
+中途站到站后 / arrive
+Wir haben Köln erreicht. Bitte nehmen Sie beim Aussteigen Ihr gesamtes Gepäck mit und achten Sie auf die Stufen. Fahrgäste, die weiterreisen, bleiben bitte bis zur Weiterfahrt im Bus.
+
+终点到站前 / approach_terminal
+Liebe Fahrgäste, wir erreichen in Kürze unsere Endhaltestelle Düsseldorf. Bitte kontrollieren Sie Ihren Sitzplatz und die Gepäckablage auf persönliche Gegenstände. Bleiben Sie sitzen, bis der Bus zum Stillstand gekommen ist.
+
+终点到站后 / arrive_terminal
+Wir haben unsere Endhaltestelle Düsseldorf erreicht. Bitte steigen Sie alle aus und nehmen Sie Ihre persönlichen Gegenstände mit. Vielen Dank, dass Sie mit uns gereist sind. Wir wünschen Ihnen eine gute Weiterreise.
+
+日本語 / ja
+
+始发后 / welcome
+本日はご乗車いただき、ありがとうございます。このバスはデュッセルドルフ行きです。次の停車地はケルンです。ただいま発車いたしました。シートベルトをお締めになり、お手荷物は安全な場所にお収めください。どうぞ快適な旅をお楽しみください。
+
+中途再次出发后 / next
+お待たせいたしました。ただいま発車いたしました。次の停車地はデュッセルドルフです。走行中はシートベルトを締め、席にお座りください。ご協力をお願いいたします。
+
+中途站到站前 / approach
+まもなく、ケルンに到着いたします。こちらでお降りのお客様は、お手荷物をご確認ください。バスが完全に停車してから、席をお立ちください。
+
+中途站到站后 / arrive
+ケルンに到着いたしました。お降りのお客様は、お忘れ物のないよう、お足元にお気をつけください。引き続きご乗車のお客様は、車内で次の発車をお待ちください。
+
+终点到站前 / approach_terminal
+まもなく、終点のデュッセルドルフに到着いたします。座席や荷物棚にお忘れ物がないか、今一度お確かめください。バスが完全に停車してから、順番にお降りください。
+
+终点到站后 / arrive_terminal
+終点のデュッセルドルフに到着いたしました。すべてのお客様は、お手荷物をお持ちのうえ、順番にお降りください。本日はご乗車いただき、ありがとうございました。この先もどうぞお気をつけてお出かけください。
+
+============================================================
+B：简洁长途大巴
+============================================================
+
+English / en
+
+始发后 / welcome
+Welcome aboard this service to Düsseldorf. Our next stop is Cologne. Please fasten your seat belt. Enjoy your journey.
+
+中途再次出发后 / next
+We are continuing to Düsseldorf, our next stop. Please fasten your seat belt and remain seated.
+
+中途站到站前 / approach
+Our next stop is Cologne. Please have your belongings ready and remain seated until the coach stops.
+
+中途站到站后 / arrive
+This is Cologne. Please take your belongings and mind your step. Passengers travelling further should stay on board.
+
+终点到站前 / approach_terminal
+We are approaching our final stop, Düsseldorf. Please check that you have all your belongings.
+
+终点到站后 / arrive_terminal
+This is Düsseldorf, our final stop. Please take all your belongings when leaving the coach. Thank you, and have a good day.
+
+中文 / zh
+
+始发后 / welcome
+欢迎乘坐前往杜塞尔多夫的班车。下一站科隆，请系好安全带。祝您旅途愉快。
+
+中途再次出发后 / next
+车辆继续出发，下一站杜塞尔多夫。请系好安全带，保持就座。
+
+中途站到站前 / approach
+前方即将到达科隆。请下车的乘客准备好行李，待车辆停稳后再下车。
+
+中途站到站后 / arrive
+科隆到了。请带好随身物品，注意脚下安全。继续乘车的乘客请留在车内。
+
+终点到站前 / approach_terminal
+前方即将到达终点站杜塞尔多夫，请检查并带好全部随身物品。
+
+终点到站后 / arrive_terminal
+终点站杜塞尔多夫到了。请携带好随身物品下车。感谢乘坐，祝您一路顺利。
+
+Deutsch / de
+
+始发后 / welcome
+Willkommen an Bord unseres Busses nach Düsseldorf. Nächster Halt: Köln. Bitte schnallen Sie sich an. Wir wünschen Ihnen eine gute Fahrt.
+
+中途再次出发后 / next
+Wir setzen unsere Fahrt fort. Nächster Halt: Düsseldorf. Bitte schnallen Sie sich an und bleiben Sie sitzen.
+
+中途站到站前 / approach
+Nächster Halt: Köln. Bitte halten Sie Ihr Gepäck bereit und bleiben Sie sitzen, bis der Bus hält.
+
+中途站到站后 / arrive
+Wir sind in Köln. Bitte nehmen Sie Ihr Gepäck mit und achten Sie auf die Stufen. Weiterreisende bleiben bitte im Bus.
+
+终点到站前 / approach_terminal
+Wir erreichen in Kürze unsere Endhaltestelle Düsseldorf. Bitte kontrollieren Sie, ob Sie alle persönlichen Gegenstände bei sich haben.
+
+终点到站后 / arrive_terminal
+Endhaltestelle Düsseldorf. Bitte nehmen Sie beim Aussteigen Ihr gesamtes Gepäck mit. Vielen Dank und eine gute Weiterreise.
+
+日本語 / ja
+
+始发后 / welcome
+デュッセルドルフ行きのバスにご乗車いただき、ありがとうございます。次はケルンです。シートベルトをお締めください。
+
+中途再次出发后 / next
+発車いたしました。次はデュッセルドルフです。シートベルトを締め、席にお座りください。
+
+中途站到站前 / approach
+まもなくケルンです。お降りのお客様はお手荷物をご確認のうえ、停車してからお立ちください。
+
+中途站到站后 / arrive
+ケルンに到着しました。お忘れ物と足元にご注意ください。引き続きご乗車のお客様は車内でお待ちください。
+
+终点到站前 / approach_terminal
+まもなく終点のデュッセルドルフです。お手荷物をすべてお確かめください。
+
+终点到站后 / arrive_terminal
+終点のデュッセルドルフです。お忘れ物のないようお降りください。ご乗車ありがとうございました。
+
+============================================================
+C：完整仪式感
+============================================================
+
+English / en
+
+始发后 / welcome
+Ladies and gentlemen, welcome aboard our service to Düsseldorf. Our next stop will be Cologne. The coach has now departed. For your safety, please fasten your seat belt and keep the aisle clear of luggage. We wish you a safe and pleasant journey.
+
+中途再次出发后 / next
+Ladies and gentlemen, the coach has now departed. Our next stop will be Düsseldorf. Please fasten your seat belt and remain seated throughout the journey. Thank you for your cooperation.
+
+中途站到站前 / approach
+Ladies and gentlemen, we will shortly arrive at Cologne. Passengers leaving the coach here are requested to prepare their belongings. For your safety, please remain seated until the coach has come to a complete stop.
+
+中途站到站后 / arrive
+Ladies and gentlemen, we have arrived at Cologne. Passengers leaving the coach here are requested to check their seats and take all personal belongings. Please leave in an orderly manner and mind your step. Passengers travelling further should remain on board.
+
+终点到站前 / approach_terminal
+Ladies and gentlemen, we will shortly arrive at Düsseldorf, the final stop of this service. Please check your seat and the luggage rack to ensure that nothing has been left behind. Remain seated until the coach has come to a complete stop.
+
+终点到站后 / arrive_terminal
+Ladies and gentlemen, this service has arrived at its final stop, Düsseldorf. All passengers are requested to take their luggage and leave the coach in an orderly manner. Thank you for travelling with us. We wish you a pleasant onward journey.
+
+中文 / zh
+
+始发后 / welcome
+各位旅客，您好。欢迎乘坐本次班车。本次班车开往杜塞尔多夫，下一停靠站是科隆。车辆现已出发。为了您的乘车安全，请全程系好安全带，将行李妥善放置，保持车内通道畅通。祝您旅途平安、愉快。
+
+中途再次出发后 / next
+各位旅客，您好。车辆现已出发，下一停靠站是杜塞尔多夫。请您系好安全带，行驶过程中保持就座。感谢您的理解与配合。
+
+中途站到站前 / approach
+各位旅客，请注意。车辆即将到达科隆站。请在本站下车的旅客提前整理随身行李。为了您的安全，请在车辆完全停稳后，再起身准备下车。
+
+中途站到站后 / arrive
+各位旅客，科隆站已经到达。请在本站下车的旅客检查座位，携带好全部随身物品，有序下车，注意脚下安全。继续乘车的旅客，请在车内等候下一次发车。
+
+终点到站前 / approach_terminal
+各位旅客，请注意。车辆即将到达本次班车的终点站，杜塞尔多夫。请您检查座位及行李架，整理好全部随身物品。待车辆完全停稳后，再有序下车。
+
+终点到站后 / arrive_terminal
+各位旅客，本次班车的终点站，杜塞尔多夫站已经到达。请全体旅客携带好行李和随身物品，有序下车。感谢您对本次旅程的支持与配合。祝您一路顺利，期待与您再次相伴。
+
+Deutsch / de
+
+始发后 / welcome
+Sehr geehrte Fahrgäste, herzlich willkommen zu unserer Fahrt nach Düsseldorf. Unser nächster Halt ist Köln. Der Bus ist nun abgefahren. Zu Ihrer Sicherheit bitten wir Sie, während der gesamten Fahrt angeschnallt zu bleiben und den Gang von Gepäck freizuhalten. Wir wünschen Ihnen eine sichere und angenehme Reise.
+
+中途再次出发后 / next
+Sehr geehrte Fahrgäste, der Bus ist nun abgefahren. Unser nächster Halt ist Düsseldorf. Bitte legen Sie Ihren Sicherheitsgurt an und bleiben Sie während der Fahrt sitzen. Vielen Dank für Ihr Verständnis.
+
+中途站到站前 / approach
+Sehr geehrte Fahrgäste, wir erreichen in Kürze Köln. Fahrgäste, die hier aussteigen, bitten wir, ihre persönlichen Gegenstände bereitzuhalten. Bitte bleiben Sie zu Ihrer Sicherheit sitzen, bis der Bus vollständig zum Stillstand gekommen ist.
+
+中途站到站后 / arrive
+Sehr geehrte Fahrgäste, wir haben Köln erreicht. Bitte kontrollieren Sie vor dem Aussteigen Ihren Sitzplatz und nehmen Sie alle persönlichen Gegenstände mit. Steigen Sie nacheinander aus und achten Sie auf die Stufen. Weiterreisende Fahrgäste bleiben bitte im Bus.
+
+终点到站前 / approach_terminal
+Sehr geehrte Fahrgäste, wir erreichen in Kürze unsere Endhaltestelle Düsseldorf. Bitte kontrollieren Sie Ihren Sitzplatz und die Gepäckablage und halten Sie Ihr gesamtes Gepäck bereit. Bleiben Sie sitzen, bis der Bus vollständig zum Stillstand gekommen ist.
+
+终点到站后 / arrive_terminal
+Sehr geehrte Fahrgäste, wir haben die Endhaltestelle unserer Fahrt, Düsseldorf, erreicht. Bitte nehmen Sie Ihr gesamtes Gepäck mit und verlassen Sie den Bus nacheinander. Wir danken Ihnen für Ihre Reise mit uns und wünschen Ihnen eine angenehme Weiterreise.
+
+日本語 / ja
+
+始发后 / welcome
+本日は当バスにご乗車いただき、誠にありがとうございます。このバスはデュッセルドルフ行きでございます。次の停車地はケルンです。ただいま発車いたしました。安全のため、走行中はシートベルトをお締めになり、お手荷物は通路をふさがないようお収めください。皆様の旅が快適なものとなりますよう、ご案内申し上げます。
+
+中途再次出发后 / next
+お客様にご案内いたします。ただいま発車いたしました。次の停車地はデュッセルドルフでございます。シートベルトをお締めになり、走行中は席にお座りください。ご理解とご協力をお願い申し上げます。
+
+中途站到站前 / approach
+お客様にご案内いたします。まもなくケルンに到着いたします。こちらでお降りのお客様は、お手荷物をおまとめください。安全のため、バスが完全に停車してから、席をお立ちくださいますようお願いいたします。
+
+中途站到站后 / arrive
+お客様にご案内いたします。ケルンに到着いたしました。お降りの際は座席をご確認のうえ、お手荷物をすべてお持ちになり、順番にお降りください。お足元にご注意ください。引き続きご乗車のお客様は、車内で次の発車をお待ちください。
+
+终点到站前 / approach_terminal
+お客様にご案内いたします。まもなく、このバスの終点、デュッセルドルフに到着いたします。座席や荷物棚にお忘れ物がないかお確かめのうえ、お手荷物をおまとめください。バスが完全に停車してから、順番にお降りください。
+
+终点到站后 / arrive_terminal
+お客様にご案内いたします。このバスは終点のデュッセルドルフに到着いたしました。すべてのお客様は、お手荷物をお持ちになり、順番にお降りください。本日はご乗車いただき、誠にありがとうございました。またのご利用を心よりお待ち申し上げます。

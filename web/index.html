@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1017" />
+  <title>ETS2 客车播报控制台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🚌</div>
+        <div class="brand-text">
+          <h1>ETS2 客车播报控制台</h1>
+          <div class="status-row">
+            <span id="status-dot" class="dot dot-idle"></span>
+            <span id="status-label">正在连接控制台...</span>
+            <span id="engine-badge" class="pill pill-subtle">Edge TTS</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-stop-all" class="btn btn-danger" type="button">⏹ 停止播报</button>
+      </div>
+    </header>
+
+    <div id="now-playing-bar" class="now-playing hidden">
+      <span class="pulse-ring"></span>
+      <div class="now-playing-text">
+        <strong id="now-playing-title">正在播报</strong>
+        <span id="now-playing-detail"></span>
+      </div>
+    </div>
+
+    <section class="card quick-audio" aria-label="快捷音量控制">
+      <div class="quick-audio-header">
+        <div class="quick-audio-title">
+          <button id="btn-mute" class="icon-btn" type="button" title="静音/取消静音">🔊</button>
+          <span class="label">播报音量</span>
+          <strong id="volume-readout" class="mono accent">120%</strong>
+        </div>
+        <div class="quick-audio-right">
+          <button id="btn-quick-chime" class="pill-toggle active" type="button">🔔 提示音：开</button>
+        </div>
+      </div>
+      <div class="slider-row">
+        <input id="volume-slider" type="range" min="0" max="200" step="5" value="120" />
+      </div>
+      <div class="preset-row">
+        <button class="chip" data-vol="0" type="button">静音 0%</button>
+        <button class="chip" data-vol="80" type="button">柔和 80%</button>
+        <button class="chip" data-vol="100" type="button">原音 100%</button>
+        <button class="chip" data-vol="120" type="button">标准 120%</button>
+        <button class="chip" data-vol="150" type="button">增强 150%</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="route" role="tab" type="button">🗺 线路与站点</button>
+      <button class="tab" data-tab="preview" role="tab" type="button">🎙 试听与广播</button>
+      <button class="tab" data-tab="settings" role="tab" type="button">⚙ 音色与配置</button>
+    </nav>
+
+    <main>
+    <!-- TAB 1: ROUTE & STOPS -->
+    <div id="panel-route" class="panel active" role="tabpanel">
+      <section class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label">当前区间</span>
+          <strong id="metric-stage" class="metric-value mono">--</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">车速</span>
+          <strong id="metric-speed" class="metric-value mono">-- km/h</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">下一站距离</span>
+          <strong id="metric-distance" class="metric-value mono">-- m</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">语音缓存预热</span>
+          <div class="metric-inline">
+            <strong id="metric-prewarm" class="metric-value mono">--</strong>
+            <button id="btn-prewarm" class="btn-mini" type="button" title="预合成整条线路">预热</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="route-title">线路站点</h2>
+            <p id="route-subtitle" class="muted">点击任意站点下方按钮即可预览播报</p>
+          </div>
+          <div class="target-switch" role="group" aria-label="播报输出设备">
+            <button id="target-pc" class="seg active" type="button">🔊 电脑播报</button>
+            <button id="target-browser" class="seg" type="button">📱 本机试听</button>
+          </div>
+        </div>
+        <div id="route-timeline" class="timeline"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>最近播报记录</h2>
+          <span id="history-count" class="muted">0 条</span>
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="empty">暂无播报记录，可在上方点击站点或切换至“试听与广播”测试。</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: PREVIEW & CUSTOM PA -->
+    <div id="panel-preview" class="panel" role="tabpanel">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>场景试听与预览</h2>
+            <p class="muted">预览四语完整文案，支持在电脑或当前手机/平板直接试听</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label class="field field-wide">
+            <span>搜索城市站点（支持中 / 英 / 德 / 日 / ID，共 <strong id="station-count">0</strong> 个站点）</span>
+            <input id="preview-station-search" type="search" placeholder="例如：柏林 / Munich / München / ミュンヘン / roma..." autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>播报场景</span>
+            <select id="preview-event">
+              <option value="welcome">始发欢迎 (welcome)</option>
+              <option value="next">途中再次出发 (next)</option>
+              <option value="approach">中途站到站前预告 (approach)</option>
+              <option value="arrive">中途站已到达 (arrive)</option>
+              <option value="approach_terminal">终点站到站前预告 (approach_terminal)</option>
+              <option value="arrive_terminal">终点站已到达 (arrive_terminal)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>停靠站点</span>
+            <select id="preview-stop"></select>
+          </label>
+          <label class="field">
+            <span>终点站（始发欢迎使用）</span>
+            <select id="preview-terminal"></select>
+          </label>
+          <div class="field">
+            <span>试听语种</span>
+            <div id="preview-lang-chips" class="chip-group">
+              <button class="chip active" data-plang="all" type="button">按配置顺序</button>
+              <button class="chip" data-plang="en" type="button">EN</button>
+              <button class="chip" data-plang="zh" type="button">中文</button>
+              <button class="chip" data-plang="de" type="button">DE</button>
+              <button class="chip" data-plang="ja" type="button">日本語</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="preview-script-box" class="script-preview"></div>
+
+        <div class="action-bar">
+          <button id="btn-preview-pc" class="btn btn-primary" type="button">🔊 电脑播报</button>
+          <button id="btn-preview-browser" class="btn btn-secondary" type="button">📱 本机试听</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>自定义临时广播</h2>
+            <p class="muted">随时插播车内临时通知，例如服务区休息或安全提醒</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>播报语种</span>
+            <select id="custom-lang">
+              <option value="zh">中文 (zh)</option>
+              <option value="en">English (en)</option>
+              <option value="de">Deutsch (de)</option>
+              <option value="ja">日本語 (ja)</option>
+            </select>
+          </label>
+          <div class="field field-wide">
+            <span>快捷模版</span>
+            <div class="preset-row">
+              <button class="chip custom-preset" data-lang="zh" data-text="各位旅客，前方服务区将停靠休息十五分钟，请下车的旅客注意发车时间。" type="button">服务区休息</button>
+              <button class="chip custom-preset" data-lang="zh" data-text="各位旅客，车辆即将驶入高速公路，请全程系好安全带，不要在车厢内走动。" type="button">安全带提醒</button>
+              <button class="chip custom-preset" data-lang="en" data-text="Ladies and gentlemen, we will shortly make a 15-minute comfort stop at the motorway service area." type="button">EN 休息提醒</button>
+              <button class="chip custom-preset" data-lang="de" data-text="Liebe Fahrgäste, wir legen in Kürze eine fünfzehnminütige Pause an der Raststätte ein." type="button">DE 休息提醒</button>
+            </div>
+          </div>
+        </div>
+        <label class="field">
+          <span>广播内容</span>
+          <textarea id="custom-text" rows="3" placeholder="输入想播报的任意内容..."></textarea>
+        </label>
+        <div class="action-bar">
+          <button id="btn-custom-pc" class="btn btn-primary" type="button">🔊 电脑播报</button>
+          <button id="btn-custom-browser" class="btn btn-secondary" type="button">📱 本机试听</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: AUDIO & VOICE SETTINGS -->
+    <div id="panel-settings" class="panel" role="tabpanel">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>文案风格与播报顺序</h2>
+            <p class="muted">所有修改即时生效；点击底部按钮可持久化写入配置文件</p>
+          </div>
+          <button id="btn-save-settings-top" class="btn btn-success btn-sm" type="button">💾 保存配置</button>
+        </div>
+
+        <div class="style-grid" id="style-grid">
+          <button class="style-card" data-style="formal" type="button">
+            <strong>formal · 完整仪式感</strong>
+            <span>正式礼貌、信息完整（默认）</span>
+          </button>
+          <button class="style-card" data-style="warm" type="button">
+            <strong>warm · 正式温和</strong>
+            <span>自然亲切、长度适中</span>
+          </button>
+          <button class="style-card" data-style="concise" type="button">
+            <strong>concise · 简洁大巴</strong>
+            <span>节奏干脆、适合密集站点</span>
+          </button>
+          <button class="style-card" data-style="current" type="button">
+            <strong>current · 极简短句</strong>
+            <span>最短提示语、不区分始发</span>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="subhead">启用的语种与串播顺序</h3>
+        <div id="lang-order-list" class="lang-order-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>提示音与引擎设置</h2>
+            <p class="muted">调整“叮咚”前奏提示音、合成引擎与线路自动预热</p>
+          </div>
+          <button id="btn-test-chime" class="btn btn-secondary btn-sm" type="button">🔔 试听提示音</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="switch-row">
+            <span>播报前提示音（叮咚）</span>
+            <input id="setting-chime-enabled" type="checkbox" />
+          </label>
+          <label class="switch-row">
+            <span>接单后自动后台预合成</span>
+            <input id="setting-prewarm" type="checkbox" />
+          </label>
+          <label class="field">
+            <span>提示音音量：<strong id="chime-vol-readout" class="mono">75%</strong></span>
+            <input id="setting-chime-volume" type="range" min="0" max="200" step="5" value="75" />
+          </label>
+          <label class="field">
+            <span>语种切换间隔：<strong id="gap-readout" class="mono">350 ms</strong></span>
+            <input id="setting-gap-ms" type="range" min="0" max="1500" step="50" value="350" />
+          </label>
+          <label class="field">
+            <span>主语音引擎</span>
+            <select id="setting-engine">
+              <option value="edge">Edge Neural TTS（推荐·四语自然）</option>
+              <option value="sapi">Windows 本机 SAPI</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>离线/失败自动回退</span>
+            <select id="setting-fallback">
+              <option value="sapi">自动回退到本机 SAPI</option>
+              <option value="none">不回退（仅保留文字）</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>四语音色与语速微调</h2>
+            <p class="muted">各语种可独立选择音色与语速，点击右侧按钮直接试听</p>
+          </div>
+          <button id="btn-refresh-voices" class="btn btn-secondary btn-sm" type="button">↻ 刷新音色</button>
+        </div>
+        <div id="voice-rows" class="voice-rows"></div>
+        <div class="save-footer">
+          <span id="save-status" class="muted">修改即时生效</span>
+          <button id="btn-save-settings" class="btn btn-success" type="button">💾 保存到 coach-settings.json</button>
+        </div>
+      </section>
+    </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

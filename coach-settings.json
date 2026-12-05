@@ -1,0 +1,31 @@
+{
+  "languages": ["en", "zh", "de", "ja"],
+  "tts_engine": "edge",
+  "fallback_engine": "sapi",
+  "volume": 120,
+  "rate": -1,
+  "rates": {
+    "en": "-4%",
+    "zh": "-4%",
+    "de": "-4%",
+    "ja": "-4%"
+  },
+  "gap_ms": 350,
+  "style": "formal",
+  "voices": {
+    "en": "en-GB-SoniaNeural",
+    "zh": "zh-CN-XiaoxiaoNeural",
+    "de": "de-DE-TanjaNeural",
+    "ja": "ja-JP-NanamiNeural"
+  },
+  "sapi_voices": {},
+  "chime": {
+    "enabled": true,
+    "volume": 75,
+    "gap_ms": 220,
+    "file": null
+  },
+  "prewarm": true,
+  "audio_dir": "audio",
+  "names_file": "station-names.json"
+}

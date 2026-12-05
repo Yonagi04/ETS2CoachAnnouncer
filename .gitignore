@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Build & native test binaries
+/build/
+*.exe
+*.obj
+*.exp
+*.lib
+*.pdb
+
+# Local runtime audio cache, custom recordings & generated preview WAVs
+/audio/cache/
+/samples/previews/
+
+# Local runtime logs
+*.jsonl
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,21 @@
+ETS2 Coach Sidecar - bundled station coordinates
+
+station-map-ets2-1.62.tsv is derived from the Truck Dash ETS2 POI export.
+Copyright (C) 2026 Nethercap (Truck Dash).
+Source snapshot: 731cea845d3968e7e14a42105b2e7fd3142a5d14
+https://github.com/Nethercap/truck-companion/blob/731cea845d3968e7e14a42105b2e7fd3142a5d14/docs/data/pois-ets2.json
+
+The TSV selects the first world X/Z coordinate pair for each busStations,
+busTouristStops and viewpoints entry. It contains 223 line stations,
+56 tourist stops and 137 viewpoints. Reproduce it with:
+    python tools/import_station_map.py
+
+The source data and derived coordinate table are distributed under the
+GNU Affero General Public License, version 3. See TRUCKDASH-LICENSE.txt.
+The original source and this converter are supplied or linked here.
+
+Reference project (route behavior and data source discovery):
+https://github.com/YSLier/ETS2-CoachAnnouncer
+The sidecar's implementation uses the included SCS Telemetry SDK directly.
+
+Euro Truck Simulator 2 and its map are by SCS Software.

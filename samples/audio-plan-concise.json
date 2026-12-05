@@ -1,0 +1,173 @@
+{
+  "format": "PCM WAV, 16-bit, mono or stereo",
+  "utterances": [
+    {
+      "language": "en",
+      "text": "Welcome aboard this service to Düsseldorf. Our next stop is Cologne. Please fasten your seat belt. Enjoy your journey.",
+      "event": "welcome",
+      "stop_id": "alpha",
+      "audio_file": "en/7de9ddf74edb3928de9aaa5bc6a39eca49dd6946d1c2825aeffab0b22f44d991.wav"
+    },
+    {
+      "language": "zh",
+      "text": "欢迎乘坐前往杜塞尔多夫的班车。下一站科隆，请系好安全带。祝您旅途愉快。",
+      "event": "welcome",
+      "stop_id": "alpha",
+      "audio_file": "zh/985f6994b5298d3739df390ffa1842f1ff69ad33406e389c3a0055066737fd43.wav"
+    },
+    {
+      "language": "de",
+      "text": "Willkommen an Bord unseres Busses nach Düsseldorf. Nächster Halt: Köln. Bitte schnallen Sie sich an. Wir wünschen Ihnen eine gute Fahrt.",
+      "event": "welcome",
+      "stop_id": "alpha",
+      "audio_file": "de/dee149d7495fc878b44256639470fdedf76026e19aef2c94d050d2ca447a650e.wav"
+    },
+    {
+      "language": "ja",
+      "text": "デュッセルドルフ行きのバスにご乗車いただき、ありがとうございます。次はケルンです。シートベルトをお締めください。",
+      "event": "welcome",
+      "stop_id": "alpha",
+      "audio_file": "ja/62f369102e1b1711a6cb25c5c67a8c247b458984aaf3f2e3fff3bda745e88ce4.wav"
+    },
+    {
+      "language": "en",
+      "text": "Our next stop is Cologne. Please have your belongings ready and remain seated until the coach stops.",
+      "event": "approach",
+      "stop_id": "alpha",
+      "audio_file": "en/a79cd60e3903d7166413a26b84b3a0bdcc363cbd93d0d2e2228d6fe05c200e99.wav"
+    },
+    {
+      "language": "zh",
+      "text": "前方即将到达科隆。请下车的乘客准备好行李，待车辆停稳后再下车。",
+      "event": "approach",
+      "stop_id": "alpha",
+      "audio_file": "zh/898c589236953cfe64c1edbe10da333766589455112053bc9a118e6480695a0b.wav"
+    },
+    {
+      "language": "de",
+      "text": "Nächster Halt: Köln. Bitte halten Sie Ihr Gepäck bereit und bleiben Sie sitzen, bis der Bus hält.",
+      "event": "approach",
+      "stop_id": "alpha",
+      "audio_file": "de/8c23f6c52eb0ea7978d3ecf6f9eacd5867a98b98c5775d928e0d4d56350d2961.wav"
+    },
+    {
+      "language": "ja",
+      "text": "まもなくケルンです。お降りのお客様はお手荷物をご確認のうえ、停車してからお立ちください。",
+      "event": "approach",
+      "stop_id": "alpha",
+      "audio_file": "ja/71f805be05641547166150867de70d35f3e5ddf457bfb2475fa9a9e2660e51da.wav"
+    },
+    {
+      "language": "en",
+      "text": "This is Cologne. Please take your belongings and mind your step. Passengers travelling further should stay on board.",
+      "event": "arrive",
+      "stop_id": "alpha",
+      "audio_file": "en/d0f3c9bef5d2ee82dd06a3e76b6bf4903b7f4b7090ad896302daa360496d426b.wav"
+    },
+    {
+      "language": "zh",
+      "text": "科隆到了。请带好随身物品，注意脚下安全。继续乘车的乘客请留在车内。",
+      "event": "arrive",
+      "stop_id": "alpha",
+      "audio_file": "zh/f4f303e31527ec75937a9f8246eecb6a39218bbc16f8bf7b660f34c3638fb5fa.wav"
+    },
+    {
+      "language": "de",
+      "text": "Wir sind in Köln. Bitte nehmen Sie Ihr Gepäck mit und achten Sie auf die Stufen. Weiterreisende bleiben bitte im Bus.",
+      "event": "arrive",
+      "stop_id": "alpha",
+      "audio_file": "de/65d8a4fc1a2364abf625b08c26881e9586e288c34008dcd30724aa22002ab092.wav"
+    },
+    {
+      "language": "ja",
+      "text": "ケルンに到着しました。お忘れ物と足元にご注意ください。引き続きご乗車のお客様は車内でお待ちください。",
+      "event": "arrive",
+      "stop_id": "alpha",
+      "audio_file": "ja/f387f220c1946a48b14a5b285b89fd5863b70ed61e7178eb633b6c6fd977d2e9.wav"
+    },
+    {
+      "language": "en",
+      "text": "We are continuing to Düsseldorf, our next stop. Please fasten your seat belt and remain seated.",
+      "event": "next",
+      "stop_id": "beta",
+      "audio_file": "en/7cc4a0b001c61d52d88b726c576fff01ab3193a637876b9f8a6aefb245cde742.wav"
+    },
+    {
+      "language": "zh",
+      "text": "车辆继续出发，下一站杜塞尔多夫。请系好安全带，保持就座。",
+      "event": "next",
+      "stop_id": "beta",
+      "audio_file": "zh/a08c2d1e98441611951b567ce1114642e6ae734184bbb9767904515ee72dca9c.wav"
+    },
+    {
+      "language": "de",
+      "text": "Wir setzen unsere Fahrt fort. Nächster Halt: Düsseldorf. Bitte schnallen Sie sich an und bleiben Sie sitzen.",
+      "event": "next",
+      "stop_id": "beta",
+      "audio_file": "de/c5f903f84f09578b31f248645c2f5ab0c38c75da4349da82a13cf06c033a57fa.wav"
+    },
+    {
+      "language": "ja",
+      "text": "発車いたしました。次はデュッセルドルフです。シートベルトを締め、席にお座りください。",
+      "event": "next",
+      "stop_id": "beta",
+      "audio_file": "ja/b134b78c0e6b0ed2436600bf9d49443f1ae7ca11ca6b3def85496ffc546f4a13.wav"
+    },
+    {
+      "language": "en",
+      "text": "We are approaching our final stop, Düsseldorf. Please check that you have all your belongings.",
+      "event": "approach_terminal",
+      "stop_id": "beta",
+      "audio_file": "en/df4e0ed242a436ba7b6afbc3526304af7290f4ad94876ec575aebed5ded265dc.wav"
+    },
+    {
+      "language": "zh",
+      "text": "前方即将到达终点站杜塞尔多夫，请检查并带好全部随身物品。",
+      "event": "approach_terminal",
+      "stop_id": "beta",
+      "audio_file": "zh/ffc8b97a695055eec11b5424cd856d2dc6d39b72351d57fdf138b88358c9cbae.wav"
+    },
+    {
+      "language": "de",
+      "text": "Wir erreichen in Kürze unsere Endhaltestelle Düsseldorf. Bitte kontrollieren Sie, ob Sie alle persönlichen Gegenstände bei sich haben.",
+      "event": "approach_terminal",
+      "stop_id": "beta",
+      "audio_file": "de/043ea54b49d648cea9a6ed2d7453214d6f5d3be226743b8a850b42799b3eb2f3.wav"
+    },
+    {
+      "language": "ja",
+      "text": "まもなく終点のデュッセルドルフです。お手荷物をすべてお確かめください。",
+      "event": "approach_terminal",
+      "stop_id": "beta",
+      "audio_file": "ja/c527e948de35a1a7733ac76e925253614dd17ae6bf433f0b50efd2437c2c6450.wav"
+    },
+    {
+      "language": "en",
+      "text": "This is Düsseldorf, our final stop. Please take all your belongings when leaving the coach. Thank you, and have a good day.",
+      "event": "arrive_terminal",
+      "stop_id": "beta",
+      "audio_file": "en/5accf8312fcda4dc0cbc934cb1dbfbd0edcb721ae71c677d67ce0551be8a0f70.wav"
+    },
+    {
+      "language": "zh",
+      "text": "终点站杜塞尔多夫到了。请携带好随身物品下车。感谢乘坐，祝您一路顺利。",
+      "event": "arrive_terminal",
+      "stop_id": "beta",
+      "audio_file": "zh/32880f6f42e4d4abea66ba79436350f90c8b13914c80ce17b9c10100757fde1e.wav"
+    },
+    {
+      "language": "de",
+      "text": "Endhaltestelle Düsseldorf. Bitte nehmen Sie beim Aussteigen Ihr gesamtes Gepäck mit. Vielen Dank und eine gute Weiterreise.",
+      "event": "arrive_terminal",
+      "stop_id": "beta",
+      "audio_file": "de/d5b06c3f729fa783bddb4a53a05f37d39a186b93e54c571801e02e01c1fa1168.wav"
+    },
+    {
+      "language": "ja",
+      "text": "終点のデュッセルドルフです。お忘れ物のないようお降りください。ご乗車ありがとうございました。",
+      "event": "arrive_terminal",
+      "stop_id": "beta",
+      "audio_file": "ja/9ca7ae347c7f6549833704d67f9c2a86fef38c146a596dde5f2431c1ff3f55d7.wav"
+    }
+  ]
+}
