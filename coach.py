@@ -23,6 +23,7 @@ MAGIC = 0x32534345
 ACTIVE, DEPARTED, ARRIVED, PAUSED, COMPLETED = (1, 2, 4, 8, 16)
 MAP_NAME = r"Local\ETS2CoachSidecarV2"
 DEFAULT_MAP = "station-map-ets2-1.62.tsv"
+DEFAULT_THRESHOLD = 5000
 
 @dataclass(frozen=True)
 class Stop:
@@ -173,10 +174,11 @@ class Stations:
         return point
 
 class Announcer:
-    def __init__(self, stations, threshold=900, leg_gps=False):
+    def __init__(self, stations, threshold=DEFAULT_THRESHOLD, leg_gps=False):
         self.stations, self.threshold, self.leg_gps = stations, threshold, leg_gps
         self.key = None
-        self.armed = self.next_sent = self.approach_sent = False
+        self.armed_stage = None
+        self.armed = self.next_sent = self.approach_sent = self.outside = False
         self.cooldown = -1
         self.last_sample = None
         self.last_state = None
@@ -186,11 +188,19 @@ class Announcer:
 
     def reset_motion(self):
         self.moving = self.last_dist = self.last_pos = self.last_t = self.source = None
-        self.outside = False
         self.inbound = 0
 
     def step(self,s):
-        if not s or s.flags & PAUSED:
+        if not s:
+            self.reset_motion()
+            return []
+        if s.flags & PAUSED:
+            # Accepting a job or boarding passengers at the origin station often happens
+            # while paused, and DEPARTED may already be set before the first unpaused frame.
+            if not (s.flags & ACTIVE):
+                self.armed_stage = None
+            elif s.stop and 0 <= s.stage < s.count and not (s.flags & (DEPARTED | ARRIVED)):
+                self.armed_stage = (s.session, s.stage, s.stop)
             self.reset_motion()
             return []
         stamp = (s.session,s.tick,s.sequence)
@@ -223,21 +233,30 @@ class Announcer:
                                            source="sdk_completion" if s.flags & COMPLETED else "sdk_arrival"))
         if not s.flags & ACTIVE or not (s.stop and 0 <= s.stage < s.count):
             self.key = None
+            self.armed_stage = None
+            self.outside = False
             self.reset_motion()
             return events
         key = s.session,s.trip,s.stage,s.stop
         if key != self.key:
             advanced = bool(self.key and key[:2] == self.key[:2] and s.stage == self.key[2]+1)
-            self.armed = advanced or not (s.flags & DEPARTED)
+            pre_departed = self.armed_stage == (s.session, s.stage, s.stop)
+            self.armed = advanced or pre_departed or not (s.flags & DEPARTED)
+            if s.flags & (DEPARTED | ARRIVED):
+                self.armed_stage = None
             self.key = key
-            self.next_sent = self.approach_sent = False
+            self.next_sent = self.approach_sent = self.outside = False
             self.cooldown = -1
             self.reset_motion()
         if not s.flags & DEPARTED or s.flags & ARRIVED:
             if not s.flags & DEPARTED:
                 self.armed=True
+                self.armed_stage = (s.session, s.stage, s.stop)
+            else:
+                self.armed_stage = None
             self.reset_motion()
             return events
+        self.armed_stage = None
         t = s.tick/1000
         if not math.isfinite(s.speed) or s.speed < 2 or t < self.cooldown:
             self.reset_motion()
@@ -258,6 +277,7 @@ class Announcer:
             dt = t-self.last_t
             if pos and self.last_pos and 0 < dt <= 1.5 and math.dist(pos,self.last_pos) > max(25,s.speed*dt*3+10):
                 self.cooldown = t+3
+                self.outside = False
                 self.reset_motion()
                 return events
             if dt <= 0 or dt > 1.5 or source != self.source:
@@ -283,15 +303,15 @@ def demo():
     origin = Stop("origin", "始发站", "city")
     alpha, beta = Stop("alpha", "科隆", "city"), Stop("beta", "杜塞尔多夫", "city")
     route = (Leg(origin, alpha), Leg(alpha, beta))
-    s=Sample(1,1000,1,0,2,ACTIVE,0,5000,3,1000,0,"alpha","科隆","city","company_job",route)
+    s=Sample(1,1000,1,0,2,ACTIVE,0,12000,10,800,0,"alpha","科隆","city","company_job",route)
     yield s
     for i in range(1,120):
-        yield replace(s,tick=1000+i*200,flags=ACTIVE|DEPARTED,speed=25,x=1000-i*7)
+        yield replace(s,tick=1000+i*200,flags=ACTIVE|DEPARTED,speed=25,x=800-i*5)
     route = (replace(route[0], flags=DEPARTED|ARRIVED), route[1])
-    s=replace(s,tick=26000,stage=1,stop="beta",name="杜塞尔多夫",x=0,nav=2200,route=route)
+    s=replace(s,tick=26000,stage=1,stop="beta",name="杜塞尔多夫",x=0,nav=7200,route=route)
     yield s
     for i in range(1,120):
-        yield replace(s,tick=26000+i*200,flags=ACTIVE|DEPARTED,speed=25,nav=2200-i*15,x=i*5)
+        yield replace(s,tick=26000+i*200,flags=ACTIVE|DEPARTED,speed=25,nav=7200-i*50,x=i*5)
     yield replace(s,tick=51000,flags=ACTIVE|DEPARTED|ARRIVED,speed=0,nav=0,
                   route=(route[0], replace(route[1], flags=DEPARTED|ARRIVED)))
 
@@ -360,7 +380,7 @@ def main(argv=None):
     ap.add_argument("--web-port",type=int,default=8765,help="web console port (default: 8765)")
     ap.add_argument("--open",dest="open_browser",action="store_true",help="open the web console in the local browser")
     ap.add_argument("--map",type=Path)
-    ap.add_argument("--threshold",type=int,default=900,help="in-game metres; 0 disables approach")
+    ap.add_argument("--threshold",type=int,default=DEFAULT_THRESHOLD,help="in-game metres; 0 disables approach")
     ap.add_argument("--assume-leg-gps",action="store_true",help="experimental: GPS is to the next stop on all legs")
     default_log = APP_DIR / "coach-events.jsonl" if getattr(sys, "frozen", False) else Path("coach-events.jsonl")
     ap.add_argument("--log",type=Path,default=default_log)

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 import wave
@@ -225,26 +226,177 @@ class SpeechTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform=="win32","Windows playback adapter")
     def test_playback_is_in_language_order_and_cancelled_work_is_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
-            source=Path(directory)/"source.wav"
-            wav(source)
+            sources={}
+            for lang in LANGUAGES:
+                path=Path(directory)/f"{lang}.wav"
+                wav(path)
+                sources[lang]=path
             messages=Scripts(Settings()).render(*self.events()[0])
             with patch("speech.installed_voices",return_value=[]),patch("winsound.PlaySound") as sound:
                 speaker=Speaker(Settings(gap_ms=0,chime=ChimeSettings(enabled=False)),synchronous=True)
-                order=[]
+                resolved=[]
+                played=[]
+                resolve_lock=threading.Lock()
                 def resolve(message):
-                    order.append(message.language)
-                    return source
+                    with resolve_lock:
+                        resolved.append(message.language)
+                    return sources[message.language]
+                orig_play_wav=speaker._play_wav
+                def track_play(source,volume,cancelled):
+                    played.append(Path(source).stem)
+                    return orig_play_wav(source,volume,cancelled)
                 speaker.library.resolve=resolve
+                speaker._play_wav=track_play
                 cancelled=Mock(spec=threading.Event)
                 cancelled.is_set.return_value=False
                 cancelled.wait.return_value=False
                 speaker.play(messages,cancelled)
-                self.assertEqual(order,list(LANGUAGES))
+                self.assertEqual(played,list(LANGUAGES))
+                self.assertEqual(set(resolved),set(LANGUAGES))
+                resolved_before_cancel=len(resolved)
                 cancelled.is_set.return_value=True
                 speaker.play(messages,cancelled)
-                self.assertEqual(order,list(LANGUAGES))
+                self.assertEqual(len(resolved),resolved_before_cancel)
                 self.assertEqual(sum(1 for call in sound.call_args_list if call.args[0]),4)
                 speaker.close()
+
+    @unittest.skipUnless(sys.platform=="win32","Windows playback adapter")
+    def test_playback_synthesizes_languages_in_parallel_and_preserves_order_with_chime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            sources={}
+            for lang in LANGUAGES:
+                path=Path(directory)/f"{lang}.wav"
+                wav(path)
+                sources[lang]=path
+            settings=Settings(audio_dir=Path(directory),gap_ms=0,
+                              chime=ChimeSettings(enabled=True,volume=75,gap_ms=0))
+            messages=Scripts(settings).render(*self.events()[0])
+            barrier=threading.Barrier(len(LANGUAGES),timeout=2.0)
+            played=[]
+            events_log=[]
+            with patch("winsound.PlaySound"):
+                speaker=Speaker(settings,synchronous=True)
+                def parallel_resolve(message):
+                    # All 4 languages must enter resolve concurrently or Barrier raises.
+                    barrier.wait()
+                    if message.language=="en":
+                        time.sleep(0.06)
+                    events_log.append(("resolved",message.language))
+                    return sources[message.language]
+                def track_play(source,volume,cancelled):
+                    stem=Path(source).stem
+                    label="chime" if stem=="builtin-pa-v1" else stem
+                    played.append(label)
+                    events_log.append(("played",label))
+                speaker.library.resolve=parallel_resolve
+                speaker._play_wav=track_play
+                speaker.play(messages,threading.Event())
+                # Chime plays once after first utterance resolves, followed by strict language order.
+                self.assertEqual(played,["chime",*LANGUAGES])
+                self.assertLess(events_log.index(("resolved","en")),events_log.index(("played","chime")))
+                speaker.close()
+
+    @unittest.skipUnless(sys.platform=="win32","Windows playback adapter")
+    def test_cancel_unblocks_slow_synthesis_and_allows_immediate_interrupt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fast_wav=Path(directory)/"fast.wav"
+            wav(fast_wav)
+            settings=Settings(audio_dir=Path(directory),gap_ms=0,chime=ChimeSettings(enabled=False))
+            slow_msg=(Utterance("en","Slow utterance","next","alpha"),)
+            fast_msg=(Utterance("zh","Fast utterance","next","beta"),)
+            started=threading.Event()
+            release_slow=threading.Event()
+            played_fast=threading.Event()
+            with patch("winsound.PlaySound"):
+                speaker=Speaker(settings,synchronous=False)
+                def resolve(message):
+                    if message.stop_id=="alpha":
+                        started.set()
+                        release_slow.wait(timeout=5.0)
+                        return fast_wav
+                    return fast_wav
+                def track_play(source,volume,cancelled):
+                    played_fast.set()
+                speaker.library.resolve=resolve
+                speaker._play_wav=track_play
+                try:
+                    speaker.put(slow_msg)
+                    self.assertTrue(started.wait(timeout=2.0))
+                    t0=time.perf_counter()
+                    speaker.put(fast_msg)
+                    self.assertTrue(played_fast.wait(timeout=1.5))
+                    self.assertLess(time.perf_counter()-t0,1.0)
+                finally:
+                    release_slow.set()
+                    speaker.close()
+
+    def test_prewarm_runs_concurrently_tracks_partial_cache_and_cancels_promptly(self):
+        with tempfile.TemporaryDirectory() as directory:
+            settings=Settings(tts_engine="edge",fallback_engine="none",audio_dir=Path(directory),
+                              chime=ChimeSettings(enabled=False),prewarm=True)
+            utterances=tuple(Utterance(lang,f"Announcement {i} {lang}","next",f"stop_{i}")
+                             for i in range(2) for lang in LANGUAGES)
+            # Pre-cache the first utterance so prewarm starts from cached=1 and skips it.
+            pre_cached=utterances[0]
+            def fake_edge_init(text,voice,rate,destination):
+                wav(destination)
+                return destination
+            with patch("speech.synthesize_edge",side_effect=fake_edge_init):
+                speaker=Speaker(settings,synchronous=True)
+                speaker.library.resolve(pre_cached)
+            barrier=threading.Barrier(4,timeout=2.0)
+            barrier_count=0
+            barrier_lock=threading.Lock()
+            def concurrent_edge(text,voice,rate,destination):
+                nonlocal barrier_count
+                with barrier_lock:
+                    should_wait=barrier_count<4
+                    if should_wait:
+                        barrier_count+=1
+                if should_wait:
+                    barrier.wait()
+                wav(destination)
+                return destination
+            with patch("speech.synthesize_edge",side_effect=concurrent_edge) as call:
+                speaker.prewarm(utterances,spacing=0,workers=4)
+                speaker._prewarm_thread.join(timeout=5)
+                self.assertEqual(call.call_count,len(utterances)-1)
+                state=speaker.status()["prewarm"]
+                self.assertFalse(state["running"])
+                self.assertEqual(state["total"],len(utterances))
+                self.assertEqual(state["cached"],1)
+                self.assertEqual(state["ready"],len(utterances))
+                self.assertEqual(state["failed"],0)
+            # Cancellation while prewarm workers are blocked should exit promptly.
+            block=threading.Event()
+            entered=threading.Event()
+            active_lock=threading.Lock()
+            active_workers=0
+            all_done=threading.Event()
+            all_done.set()
+            extra=tuple(Utterance(lang,f"Blocked {lang}","next","gamma") for lang in LANGUAGES)
+            def blocking_edge(text,voice,rate,destination):
+                nonlocal active_workers
+                with active_lock:
+                    active_workers+=1
+                    all_done.clear()
+                try:
+                    entered.set()
+                    block.wait(timeout=5.0)
+                    raise RuntimeError("cancelled during test")
+                finally:
+                    with active_lock:
+                        active_workers-=1
+                        if active_workers==0:
+                            all_done.set()
+            with patch("speech.synthesize_edge",side_effect=blocking_edge):
+                speaker.prewarm(extra,spacing=0,workers=4)
+                self.assertTrue(entered.wait(timeout=2.0))
+                t0=time.perf_counter()
+                speaker.close()
+                self.assertLess(time.perf_counter()-t0,1.0)
+                block.set()
+                self.assertTrue(all_done.wait(timeout=2.0))
 
     @unittest.skipUnless(sys.platform=="win32","Windows playback adapter")
     def test_chime_plays_once_before_multilingual_sequence_and_skips_when_all_fail(self):

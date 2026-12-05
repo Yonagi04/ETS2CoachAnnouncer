@@ -2,6 +2,7 @@
 import asyncio
 import base64
 from array import array
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from dataclasses import dataclass
 import hashlib
 import json
@@ -36,6 +37,8 @@ LANGUAGE_NAMES = {"en": "English", "zh": "中文", "de": "Deutsch", "ja": "日�
 EVENTS = ("welcome", "next", "approach", "arrive", "approach_terminal", "arrive_terminal")
 TTS_ENGINES = ("edge", "sapi")
 FALLBACK_ENGINES = ("none", "sapi")
+DEFAULT_PREWARM_WORKERS = 4
+MAX_SYNTH_WORKERS = 8
 DEFAULT_EDGE_VOICES = {
     "en": "en-GB-SoniaNeural",
     "zh": "zh-CN-XiaoxiaoNeural",
@@ -604,25 +607,28 @@ class AudioLibrary:
                 self._inflight[path] = lock
             return lock
 
-    def edge_voice_for(self, language):
-        configured = (self.settings.voices or {}).get(language, "").strip()
+    def edge_voice_for(self, language, settings=None):
+        settings = settings or self.settings
+        configured = (settings.voices or {}).get(language, "").strip()
         return configured or DEFAULT_EDGE_VOICES[language]
 
-    def edge_cache_path(self, utterance, voice=None, rate=None):
-        voice = voice or self.edge_voice_for(utterance.language)
-        rate = rate if rate is not None else edge_rate_for(self.settings, utterance.language)
+    def edge_cache_path(self, utterance, voice=None, rate=None, settings=None):
+        settings = settings or self.settings
+        voice = voice or self.edge_voice_for(utterance.language, settings=settings)
+        rate = rate if rate is not None else edge_rate_for(settings, utterance.language)
         digest = hashlib.sha256(json.dumps(
             ["edge", utterance.text, utterance.language, voice, rate],
             ensure_ascii=False,
         ).encode()).hexdigest()
-        return self.settings.audio_dir / "cache" / utterance.language / (digest + ".wav")
+        return settings.audio_dir / "cache" / utterance.language / (digest + ".wav")
 
-    def sapi_cache_path(self, utterance, voice_name, rate):
+    def sapi_cache_path(self, utterance, voice_name, rate, settings=None):
+        settings = settings or self.settings
         digest = hashlib.sha256(json.dumps(
             [utterance.text, utterance.language, voice_name, rate],
             ensure_ascii=False,
         ).encode()).hexdigest()
-        return self.settings.audio_dir / "cache" / utterance.language / (digest + ".wav")
+        return settings.audio_dir / "cache" / utterance.language / (digest + ".wav")
 
     def _valid_cached(self, path):
         if path.is_file():
@@ -634,32 +640,35 @@ class AudioLibrary:
         return False
 
     def is_cached(self, utterance):
-        recording = self.settings.audio_dir / utterance.audio_file
+        settings = self.settings
+        recording = settings.audio_dir / utterance.audio_file
         if self._valid_cached(recording):
             return True
-        if self.settings.tts_engine == "edge":
-            return self._valid_cached(self.edge_cache_path(utterance))
+        if settings.tts_engine == "edge":
+            return self._valid_cached(self.edge_cache_path(utterance, settings=settings))
         if self._sapi_voices is not None:
-            voice = self._select_sapi_voice(utterance.language, use_primary_voices=True)
+            voice = self._select_sapi_voice(utterance.language, use_primary_voices=True, settings=settings)
             if voice is not None:
-                rate = sapi_rate_for(self.settings, utterance.language)
-                return self._valid_cached(self.sapi_cache_path(utterance, voice["name"], rate))
+                rate = sapi_rate_for(settings, utterance.language)
+                return self._valid_cached(self.sapi_cache_path(utterance, voice["name"], rate, settings=settings))
         return False
 
-    def _select_sapi_voice(self, language, use_primary_voices=True):
+    def _select_sapi_voice(self, language, use_primary_voices=True, settings=None):
+        settings = settings or self.settings
         voices = self._get_sapi_voices()
         if use_primary_voices:
-            preferred = ((self.settings.sapi_voices or {}).get(language, "").strip()
-                         or (self.settings.voices or {}).get(language, "").strip() or None)
+            preferred = ((settings.sapi_voices or {}).get(language, "").strip()
+                         or (settings.voices or {}).get(language, "").strip() or None)
         else:
-            preferred = (self.settings.sapi_voices or {}).get(language, "").strip() or None
+            preferred = (settings.sapi_voices or {}).get(language, "").strip() or None
         return next((v for v in voices if v["culture"].split("-")[0].lower() == language and
                      (not preferred or v["name"] == preferred)), None)
 
-    def _resolve_edge(self, utterance):
-        voice = self.edge_voice_for(utterance.language)
-        rate = edge_rate_for(self.settings, utterance.language)
-        cached = self.edge_cache_path(utterance, voice, rate)
+    def _resolve_edge(self, utterance, settings=None):
+        settings = settings or self.settings
+        voice = self.edge_voice_for(utterance.language, settings=settings)
+        rate = edge_rate_for(settings, utterance.language)
+        cached = self.edge_cache_path(utterance, voice, rate, settings=settings)
         if self._valid_cached(cached):
             return cached
         with self._path_lock(cached):
@@ -672,12 +681,13 @@ class AudioLibrary:
                 _atomic_commit_wav(output, cached)
         return cached
 
-    def _resolve_sapi(self, utterance, use_primary_voices=True):
-        voice = self._select_sapi_voice(utterance.language, use_primary_voices=use_primary_voices)
+    def _resolve_sapi(self, utterance, use_primary_voices=True, settings=None):
+        settings = settings or self.settings
+        voice = self._select_sapi_voice(utterance.language, use_primary_voices=use_primary_voices, settings=settings)
         if voice is None:
             raise ValueError(f"{utterance.language} 缺少对应音色或录音；请安装该语言音色，或导入 audio/{utterance.audio_file}")
-        rate = sapi_rate_for(self.settings, utterance.language)
-        cached = self.sapi_cache_path(utterance, voice["name"], rate)
+        rate = sapi_rate_for(settings, utterance.language)
+        cached = self.sapi_cache_path(utterance, voice["name"], rate, settings=settings)
         if self._valid_cached(cached):
             return cached
         with self._path_lock(cached):
@@ -694,36 +704,38 @@ class AudioLibrary:
         return cached
 
     def resolve(self, utterance):
-        recording = self.settings.audio_dir / utterance.audio_file
+        settings = self.settings
+        recording = settings.audio_dir / utterance.audio_file
         if recording.is_file():
             pcm16(recording)
             return recording
-        if self.settings.tts_engine == "edge":
+        if settings.tts_engine == "edge":
             try:
-                return self._resolve_edge(utterance)
+                return self._resolve_edge(utterance, settings=settings)
             except (OSError, RuntimeError, ValueError, wave.Error, EOFError, subprocess.SubprocessError) as edge_error:
-                if self.settings.fallback_engine == "sapi":
+                if settings.fallback_engine == "sapi":
                     self._warn_once(
                         ("edge_fallback", utterance.language),
                         f"Edge TTS 不可用（{utterance.language}），已尝试回退到本机 SAPI：{edge_error}",
                     )
                     try:
-                        return self._resolve_sapi(utterance, use_primary_voices=False)
+                        return self._resolve_sapi(utterance, use_primary_voices=False, settings=settings)
                     except (OSError, RuntimeError, ValueError, wave.Error, EOFError, subprocess.SubprocessError) as sapi_error:
                         raise RuntimeError(f"Edge TTS 失败（{edge_error}），且本机 SAPI 回退不可用：{sapi_error}") from sapi_error
                 raise
-        return self._resolve_sapi(utterance, use_primary_voices=True)
+        return self._resolve_sapi(utterance, use_primary_voices=True, settings=settings)
 
     def resolve_chime(self):
-        if not self.settings.chime.enabled or self.settings.chime.volume == 0:
+        settings = self.settings
+        if not settings.chime.enabled or settings.chime.volume == 0:
             return None
-        if self.settings.chime.file is not None:
-            path = Path(self.settings.chime.file)
+        if settings.chime.file is not None:
+            path = Path(settings.chime.file)
             if not path.is_file():
                 raise ValueError(f"未找到自定义提示音文件：{path}")
             pcm16(path)
             return path
-        cached = self.settings.audio_dir / "cache" / "chime" / "builtin-pa-v1.wav"
+        cached = settings.audio_dir / "cache" / "chime" / "builtin-pa-v1.wav"
         if self._valid_cached(cached):
             return cached
         with self._path_lock(cached):
@@ -749,6 +761,8 @@ class Speaker:
         self.lock = threading.Lock()
         self.current = threading.Event()
         self.warnings = set()
+        self._warnings_lock = threading.Lock()
+        self._synth_pool = ThreadPoolExecutor(max_workers=MAX_SYNTH_WORKERS, thread_name_prefix="coach-synth")
         self.worker = None
         self._speaking = False
         self._now_playing = None
@@ -759,6 +773,13 @@ class Speaker:
         if not synchronous:
             self.worker = threading.Thread(target=self.run, daemon=True)
             self.worker.start()
+
+    def _warn_once(self, key, prefix, error):
+        with self._warnings_lock:
+            if key in self.warnings:
+                return
+            self.warnings.add(key)
+        _safe_print(prefix, error)
 
     def update_settings(self, settings):
         settings.validate()
@@ -778,10 +799,11 @@ class Speaker:
         if self.synchronous:
             self.play(messages, threading.Event())
             return
-        import winsound
         with self.lock:
             self.current.set()
-            winsound.PlaySound(None, 0)
+            if os.name == "nt":
+                import winsound
+                winsound.PlaySound(None, 0)
             self.current = threading.Event()
             try:
                 self.waiting.get_nowait()
@@ -789,22 +811,27 @@ class Speaker:
                 pass
             self.waiting.put_nowait((messages, self.current))
 
-    def prewarm(self, utterances, spacing=0.15, force=False):
-        """Pre-synthesize upcoming route utterances in a background thread."""
+    def prewarm(self, utterances, spacing=0.05, force=False, workers=None):
+        """Pre-synthesize upcoming route utterances concurrently in the background."""
         settings = self.settings
         if (not force and not settings.prewarm) or (not force and settings.volume == 0) or not utterances or self.closed.is_set():
             return
         items = tuple(utterances)
+        max_workers = DEFAULT_PREWARM_WORKERS if workers is None else max(1, int(workers))
         with self._prewarm_lock:
             self._prewarm_cancel.set()
             cancel = threading.Event()
             self._prewarm_cancel = cancel
             self._prewarm_state = {"running": True, "total": len(items), "cached": 0, "ready": 0, "failed": 0}
-            thread = threading.Thread(target=self._run_prewarm, args=(items, cancel, spacing), daemon=True)
+            thread = threading.Thread(
+                target=self._run_prewarm,
+                args=(items, cancel, spacing, max_workers),
+                daemon=True,
+            )
             self._prewarm_thread = thread
             thread.start()
 
-    def _run_prewarm(self, utterances, cancel, spacing):
+    def _run_prewarm(self, utterances, cancel, spacing, max_workers=DEFAULT_PREWARM_WORKERS):
         settings = self.settings
         if settings.chime.enabled and settings.chime.volume > 0:
             try:
@@ -812,8 +839,9 @@ class Speaker:
             except (OSError, RuntimeError, ValueError, wave.Error, EOFError):
                 pass
         total = len(utterances)
-        cached_count = sum(1 for item in utterances if self.library.is_cached(item))
-        pending = total - cached_count
+        pending_items = [item for item in utterances if not self.library.is_cached(item)]
+        pending = len(pending_items)
+        cached_count = total - pending
         with self._prewarm_lock:
             if not cancel.is_set():
                 self._prewarm_state = {
@@ -826,34 +854,67 @@ class Speaker:
         if pending == 0:
             _safe_print(f"线路语音已全部命中本地缓存（{total} 条），零延迟就绪。")
             return
-        _safe_print(f"后台预合成线路语音：共 {total} 条（已缓存 {cached_count} 条，待合成 {pending} 条）...")
-        ready = 0
+        worker_count = max(1, min(max_workers, pending))
+        _safe_print(
+            f"后台预合成线路语音：共 {total} 条（已缓存 {cached_count} 条，待合成 {pending} 条，{worker_count} 路并发）..."
+        )
+        pending_iter = iter(pending_items)
+        iter_lock = threading.Lock()
+        progress_lock = threading.Lock()
+        ready = cached_count
         failed = 0
-        for item in utterances:
-            if self.closed.is_set() or cancel.is_set():
-                return
-            was_cached = self.library.is_cached(item)
-            try:
-                self.library.resolve(item)
-                ready += 1
-            except (OSError, RuntimeError, ValueError, wave.Error, EOFError, subprocess.SubprocessError) as error:
-                failed += 1
-                warning = ("prewarm", item.language, type(error).__name__)
-                if warning not in self.warnings:
-                    self.warnings.add(warning)
-                    _safe_print("预合成语音失败（仍将在播报时重试或保留文字）：", error)
-            with self._prewarm_lock:
-                if not cancel.is_set():
-                    self._prewarm_state = {
-                        "running": True,
-                        "total": total,
-                        "cached": cached_count,
-                        "ready": ready,
-                        "failed": failed,
-                    }
-            if not was_cached and spacing > 0:
-                if cancel.wait(spacing):
+
+        def prewarm_worker(worker_idx):
+            nonlocal ready, failed
+            if spacing > 0 and worker_idx > 0:
+                if cancel.wait(min(spacing, 0.15) * worker_idx):
                     return
+            while not self.closed.is_set() and not cancel.is_set():
+                with iter_lock:
+                    item = next(pending_iter, None)
+                if item is None:
+                    return
+                ok = False
+                try:
+                    self.library.resolve(item)
+                    ok = True
+                except (OSError, RuntimeError, ValueError, wave.Error, EOFError, subprocess.SubprocessError) as error:
+                    if not self.closed.is_set() and not cancel.is_set():
+                        self._warn_once(
+                            ("prewarm", item.language, type(error).__name__),
+                            "预合成语音失败（仍将在播报时重试或保留文字）：",
+                            error,
+                        )
+                with progress_lock:
+                    if ok:
+                        ready += 1
+                    else:
+                        failed += 1
+                    cur_ready, cur_failed = ready, failed
+                with self._prewarm_lock:
+                    if not cancel.is_set():
+                        self._prewarm_state = {
+                            "running": True,
+                            "total": total,
+                            "cached": cached_count,
+                            "ready": cur_ready,
+                            "failed": cur_failed,
+                        }
+                if spacing > 0 and cancel.wait(spacing):
+                    return
+
+        workers = [
+            threading.Thread(target=prewarm_worker, args=(idx,), daemon=True, name=f"coach-prewarm-{idx}")
+            for idx in range(worker_count)
+        ]
+        for thread in workers:
+            thread.start()
+        for thread in workers:
+            while thread.is_alive():
+                if self.closed.is_set() or cancel.is_set():
+                    return
+                thread.join(timeout=0.1)
+
         with self._prewarm_lock:
             if not cancel.is_set():
                 self._prewarm_state = {
@@ -880,6 +941,7 @@ class Speaker:
             self.worker.join(timeout=1)
         if prewarm_thread and prewarm_thread.is_alive():
             prewarm_thread.join(timeout=1)
+        self._synth_pool.shutdown(wait=False, cancel_futures=True)
 
     def cancel(self):
         with self.lock:
@@ -909,30 +971,66 @@ class Speaker:
                 with self.lock:
                     winsound.PlaySound(None, 0)
 
+    def _resolve_task(self, message, cancelled):
+        if self.closed.is_set() or cancelled.is_set():
+            return None
+        return self.library.resolve(message)
+
+    def _wait_future(self, future, cancelled):
+        while True:
+            if self.closed.is_set() or cancelled.is_set():
+                return None, True
+            try:
+                return future.result(timeout=0.03), False
+            except FutureTimeoutError:
+                continue
+
     def play(self, messages, cancelled):
-        if not messages or self.settings.volume == 0:
+        if not messages or self.settings.volume == 0 or self.closed.is_set() or cancelled.is_set():
             return
+        messages = tuple(messages)
         chime_played = False
         last_index = len(messages) - 1
+        futures = []
         try:
-            for index, message in enumerate(messages):
+            first = messages[0]
+            with self.lock:
+                self._speaking = True
+                self._now_playing = {
+                    "language": first.language,
+                    "event": first.event,
+                    "stop_id": first.stop_id,
+                    "text": first.text,
+                    "phase": "synthesizing",
+                }
+            for message in messages:
+                if self.closed.is_set() or cancelled.is_set():
+                    return
+                try:
+                    futures.append(self._synth_pool.submit(self._resolve_task, message, cancelled))
+                except RuntimeError:
+                    return
+            for index, (message, future) in enumerate(zip(messages, futures)):
                 settings = self.settings
                 if self.closed.is_set() or cancelled.is_set() or settings.volume == 0:
                     return
                 try:
-                    with self.lock:
-                        self._speaking = True
-                        self._now_playing = {
-                            "language": message.language,
-                            "event": message.event,
-                            "stop_id": message.stop_id,
-                            "text": message.text,
-                            "phase": "synthesizing",
-                        }
-                    source = self.library.resolve(message)
-                    if cancelled.is_set() or self.closed.is_set():
+                    if not future.done():
+                        with self.lock:
+                            self._speaking = True
+                            self._now_playing = {
+                                "language": message.language,
+                                "event": message.event,
+                                "stop_id": message.stop_id,
+                                "text": message.text,
+                                "phase": "synthesizing",
+                            }
+                    source, aborted = self._wait_future(future, cancelled)
+                    if aborted or source is None or cancelled.is_set() or self.closed.is_set():
                         return
                     settings = self.settings
+                    if settings.volume == 0:
+                        return
                     if not chime_played and settings.chime.enabled and settings.chime.volume > 0:
                         chime_played = True
                         try:
@@ -952,10 +1050,11 @@ class Speaker:
                                 if settings.chime.gap_ms and cancelled.wait(settings.chime.gap_ms / 1000):
                                     return
                         except (OSError, RuntimeError, ValueError, wave.Error, EOFError) as chime_error:
-                            warning = ("chime", type(chime_error).__name__)
-                            if warning not in self.warnings:
-                                self.warnings.add(warning)
-                                _safe_print("广播提示音不可用（已跳过提示音）：", chime_error)
+                            self._warn_once(
+                                ("chime", type(chime_error).__name__),
+                                "广播提示音不可用（已跳过提示音）：",
+                                chime_error,
+                            )
                     with self.lock:
                         self._now_playing = {
                             "language": message.language,
@@ -971,11 +1070,14 @@ class Speaker:
                         if cancelled.wait(self.settings.gap_ms / 1000):
                             return
                 except (OSError, RuntimeError, ValueError, wave.Error, EOFError, subprocess.SubprocessError) as error:
-                    warning = (message.language, type(error).__name__)
-                    if warning not in self.warnings:
-                        self.warnings.add(warning)
-                        _safe_print("语音不可用（已保留文字播报）：", error)
+                    self._warn_once(
+                        (message.language, type(error).__name__),
+                        "语音不可用（已保留文字播报）：",
+                        error,
+                    )
         finally:
+            for future in futures:
+                future.cancel()
             with self.lock:
                 self._speaking = False
                 self._now_playing = None

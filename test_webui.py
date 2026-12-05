@@ -1,9 +1,11 @@
 from array import array
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
@@ -213,6 +215,35 @@ class WebUITests(unittest.TestCase):
         with wave.open(io.BytesIO(wav_bytes), "rb") as stream:
             self.assertEqual(stream.getsampwidth(), 2)
             self.assertGreater(stream.getnframes(), 0)
+
+    def test_audio_synthesize_handles_parallel_requests_concurrently(self):
+        barrier = threading.Barrier(4, timeout=2.0)
+
+        def parallel_edge(text, voice, rate, destination):
+            barrier.wait()
+            make_wav(destination)
+            return destination
+
+        payloads = [
+            ("en", "Next stop, Cologne."),
+            ("zh", "下一站，科隆。"),
+            ("de", "Nächster Halt: Köln."),
+            ("ja", "次は、ケルンです。"),
+        ]
+        with patch("speech.synthesize_edge", side_effect=parallel_edge):
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                futures = [
+                    pool.submit(
+                        http_bytes,
+                        f"{self.base}/api/audio/synthesize",
+                        "POST",
+                        {"language": lang, "text": text},
+                    )
+                    for lang, text in payloads
+                ]
+                results = [f.result(timeout=5) for f in futures]
+        self.assertEqual([r[0] for r in results], [200, 200, 200, 200])
+        self.assertTrue(all(len(r[2]) > 44 for r in results))
 
     def test_voices_endpoint_and_lan_url_detection(self):
         fake = [{"name": "de-DE-TanjaNeural", "culture": "de-DE", "gender": "Female", "language": "de"}]

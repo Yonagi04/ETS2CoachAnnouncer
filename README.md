@@ -83,7 +83,7 @@ py -3 coach.py --demo --no-voice
 ## 播报触发逻辑
 
 1. **发车播报（`welcome` / `next`）**：每段离站并持续行驶约 1.5 秒后触发（始发段播报包含终点站的欢迎词，途经段播报下一站提示）。
-2. **到站前预告（`approach` / `approach_terminal`）**：默认在距离目标站约 **900 游戏米** 且连续接近时触发（`--threshold` 可调，`0` 表示关闭预告）。
+2. **到站前预告（`approach` / `approach_terminal`）**：默认在距离目标站约 **5000 游戏米** 且连续接近时触发（`--threshold` 可调，`0` 表示关闭预告）。
    - 中途站根据 DLL 提供的世界坐标与地图比例尺结合 [station-map-ets2-1.62.tsv](station-map-ets2-1.62.tsv) 换算距离；
    - 终点站使用游戏 GPS 导航剩余里程（有坐标时取两者较大值过滤误触发）。
 3. **确认到站（`arrive` / `arrive_terminal`）**：仅在官方 SDK 确认实际到站或合同完成后触发（`sdk_arrival` / `sdk_completion`），不会因驶入市区或在路口停车误报。

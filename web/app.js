@@ -20,6 +20,7 @@
     unsaved: false,
     browserPlayId: 0,
     browserAudio: null,
+    browserAbort: null,
     browserSpeaking: null,
     draggingSlider: false,
     routeStopsSignature: "",
@@ -83,6 +84,10 @@
 
   function stopBrowserAudio() {
     state.browserPlayId += 1;
+    if (state.browserAbort) {
+      try { state.browserAbort.abort(); } catch {}
+      state.browserAbort = null;
+    }
     if (state.browserAudio) {
       try { state.browserAudio.pause(); } catch {}
       state.browserAudio = null;
@@ -110,37 +115,72 @@
   async function playPreviewInBrowser(payload) {
     stopBrowserAudio();
     const playId = state.browserPlayId;
+    const controller = new AbortController();
+    state.browserAbort = controller;
+    const { signal } = controller;
     try {
-      const preview = await apiJson("/api/preview", { method: "POST", body: JSON.stringify(payload) });
+      const preview = await apiJson("/api/preview", {
+        method: "POST",
+        body: JSON.stringify(payload),
+        signal,
+      });
       if (playId !== state.browserPlayId) return;
       if (!preview.utterances || !preview.utterances.length) return;
 
-      let chimePlayed = false;
-      for (let i = 0; i < preview.utterances.length; i++) {
-        if (playId !== state.browserPlayId) return;
-        const utt = preview.utterances[i];
-        state.browserSpeaking = { phase: "synthesizing", language: utt.language, text: utt.text };
-        renderNowPlaying();
+      // Prefetch chime & all languages in parallel; play chime only after synthesis succeeds.
+      const chimePromise = preview.chime_enabled
+        ? fetch("/api/audio/chime", { signal })
+            .then((res) => (res.status === 200 ? res.blob() : null))
+            .catch(() => null)
+        : Promise.resolve(null);
 
-        const wavRes = await fetch("/api/audio/synthesize", {
+      const jobs = preview.utterances.map((utt) => {
+        const job = { utt, done: false, blob: null, error: null, promise: null };
+        job.promise = fetch("/api/audio/synthesize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ language: utt.language, text: utt.text }),
-        });
-        if (!wavRes.ok) {
-          const err = await wavRes.json().catch(() => ({}));
-          throw new Error(err.error || "音频合成失败");
-        }
-        const wavBlob = await wavRes.blob();
+          signal,
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || "音频合成失败");
+            }
+            job.blob = await res.blob();
+          })
+          .catch((err) => {
+            job.error = err;
+          })
+          .finally(() => {
+            job.done = true;
+          });
+        return job;
+      });
+
+      let chimePlayed = false;
+      for (let i = 0; i < jobs.length; i++) {
         if (playId !== state.browserPlayId) return;
+        const job = jobs[i];
+        const utt = job.utt;
+        if (!job.done) {
+          state.browserSpeaking = { phase: "synthesizing", language: utt.language, text: utt.text };
+          renderNowPlaying();
+        }
+        await job.promise;
+        if (playId !== state.browserPlayId) return;
+        if (job.error) {
+          if (job.error.name === "AbortError") return;
+          throw job.error;
+        }
 
         if (!chimePlayed && preview.chime_enabled) {
           chimePlayed = true;
-          state.browserSpeaking = { phase: "chime", language: utt.language, text: "广播提示音..." };
-          renderNowPlaying();
-          const chimeRes = await fetch("/api/audio/chime");
-          if (chimeRes.status === 200) {
-            const chimeBlob = await chimeRes.blob();
+          const chimeBlob = await chimePromise;
+          if (playId !== state.browserPlayId) return;
+          if (chimeBlob) {
+            state.browserSpeaking = { phase: "chime", language: utt.language, text: "广播提示音..." };
+            renderNowPlaying();
             await playBlobInBrowser(chimeBlob, playId);
             if (playId !== state.browserPlayId) return;
             if (preview.chime_gap_ms > 0) await sleep(preview.chime_gap_ms, playId);
@@ -150,15 +190,21 @@
         if (playId !== state.browserPlayId) return;
         state.browserSpeaking = { phase: "playing", language: utt.language, text: utt.text };
         renderNowPlaying();
-        await playBlobInBrowser(wavBlob, playId);
+        await playBlobInBrowser(job.blob, playId);
         if (playId !== state.browserPlayId) return;
-        if (i < preview.utterances.length - 1 && preview.gap_ms > 0) {
+        if (i < jobs.length - 1 && preview.gap_ms > 0) {
           await sleep(preview.gap_ms, playId);
         }
       }
     } catch (err) {
-      if (playId === state.browserPlayId) showToast(`试听失败：${err.message}`);
+      if (err?.name !== "AbortError" && playId === state.browserPlayId) {
+        showToast(`试听失败：${err.message}`);
+      }
     } finally {
+      if (state.browserAbort === controller) {
+        try { controller.abort(); } catch {}
+        state.browserAbort = null;
+      }
       if (playId === state.browserPlayId) {
         state.browserSpeaking = null;
         renderNowPlaying();
@@ -201,6 +247,7 @@
       await apiJson("/api/announce", { method: "POST", body: JSON.stringify(payload) });
       showToast("已发送到电脑播报");
       fetchState();
+      setTimeout(fetchState, 150);
     } catch (err) {
       showToast(err.message);
     }

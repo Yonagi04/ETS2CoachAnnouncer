@@ -85,7 +85,7 @@ class CoachRuntime:
     """Thread-safe shared state bridging coach.py telemetry loop and web console."""
 
     def __init__(self, settings, scripts, speaker=None, stations=None,
-                 config_path=None, mode="live", threshold=900):
+                 config_path=None, mode="live", threshold=5000):
         self.lock = threading.RLock()
         self.settings = settings
         self.scripts = scripts

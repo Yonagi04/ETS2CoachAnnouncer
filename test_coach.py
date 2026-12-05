@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from coach import (ACTIVE, ARRIVED, COMPLETED, DEPARTED, PAUSED, MAGIC, WIRE, HEADER,
+from coach import (ACTIVE, ARRIVED, COMPLETED, DEFAULT_THRESHOLD, DEPARTED, PAUSED, MAGIC, WIRE, HEADER,
                    LEG_WIRE, MAX_STAGES, Announcer, Reader, Stations, Stop, Leg, demo, unpack, route_text)
 
 class CoachTests(unittest.TestCase):
@@ -99,6 +99,38 @@ class CoachTests(unittest.TestCase):
         brain,samples=self.setup_run()
         self.assertEqual(brain.step(samples[-1]),[])
         self.assertEqual(brain.step(replace(samples[-1],tick=52000)),[])
+    def test_default_threshold_is_5000_and_survives_city_scale_drop(self):
+        brain,samples=self.setup_run()
+        self.assertEqual(DEFAULT_THRESHOLD,5000)
+        self.assertEqual(brain.threshold,5000)
+        base=replace(samples[1],scale=19,x=400,speed=25)
+        # Highway at scale=19: 400*19 = 7600m (> 5000m), then enters city scale=3: ~1170m (<= 5000m).
+        frames=[replace(base,tick=1000+i*200,x=400-i*4) for i in range(4)]
+        frames+=[replace(base,tick=1800+i*200,scale=3,x=384-i*4) for i in range(10)]
+        events=[e for f in frames for e in brain.step(f)]
+        self.assertEqual([e.event for e in events],["approach"])
+        self.assertLessEqual(events[0].distance,5000)
+    def test_origin_departure_armed_while_paused_triggers_welcome_without_midleg_replay(self):
+        brain,samples=self.setup_run()
+        # Accept job & finish boarding while paused; first unpaused frame already has DEPARTED.
+        paused_pre=replace(samples[0],tick=1000,flags=ACTIVE|PAUSED)
+        paused_departed=replace(samples[0],tick=1200,flags=ACTIVE|DEPARTED|PAUSED)
+        self.assertEqual(brain.step(paused_pre),[])
+        self.assertEqual(brain.step(paused_departed),[])
+        driving=[replace(samples[i],tick=2000+i*200,flags=ACTIVE|DEPARTED) for i in range(1,15)]
+        events=[e for f in driving for e in brain.step(f)]
+        self.assertEqual([(e.event,e.stage,e.stop_id) for e in events],[("next",0,"alpha")])
+        # A later mid-leg reload (trip bump) must not replay origin departure.
+        reloaded=[replace(samples[i],tick=10000+i*200,trip=2,flags=ACTIVE|DEPARTED) for i in range(1,15)]
+        self.assertEqual([e for f in reloaded for e in brain.step(f)],[])
+    def test_origin_departure_survives_paused_trip_restart_before_first_move(self):
+        brain,samples=self.setup_run()
+        paused_pre=replace(samples[0],tick=1000,trip=1,flags=ACTIVE|PAUSED)
+        self.assertEqual(brain.step(paused_pre),[])
+        # Teleport/load into origin bay bumps trip while still pre-departure/boarding, then unpauses departed.
+        driving=[replace(samples[i],tick=2000+i*200,trip=2,flags=ACTIVE|DEPARTED) for i in range(1,15)]
+        events=[e for f in driving for e in brain.step(f)]
+        self.assertEqual([(e.event,e.stage,e.stop_id) for e in events],[("next",0,"alpha")])
     def test_terminal_completion_survives_empty_poll(self):
         brain,samples=self.setup_run()
         moving=next(s for s in samples if s.stage==1 and s.flags&DEPARTED)
