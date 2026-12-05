@@ -33,7 +33,18 @@
 
 ## 快速开始
 
-### 1. 安装依赖
+### 方式 A：直接下载 GitHub Release 压缩包（推荐，免安装 Python）
+
+1. 在 GitHub Releases 下载 `ETS2CoachAnnouncer-v0.4-win64.zip` 并解压到任意目录。
+2. 退出 ETS2，将压缩包内的 **`ETS2CoachSidecar.dll`** 复制到 ETS2 安装目录的 `bin\win_x64\plugins\`。
+3. 启动 ETS2 并接取客运合同，双击运行 **`ETS2CoachAnnouncer.exe`** 即可：
+   - 终端会显示实时站点与手机可访问的局域网控制台地址（默认 `http://192.168.x.x:8765`）；
+   - 配置文件 `coach-settings.json`、音频缓存 `audio/cache/` 与日志均保存在 `.exe` 同级目录，重启后持久保留；
+   - 不进游戏想先试听或调参，可在终端运行 `.\ETS2CoachAnnouncer.exe --ui --open` 或 `.\ETS2CoachAnnouncer.exe --preview`。
+
+### 方式 B：从源码运行（Python 3.9+）
+
+#### 1. 安装依赖
 
 ```powershell
 py -3 -m pip install -r requirements.txt
@@ -41,7 +52,7 @@ py -3 -m pip install -r requirements.txt
 
 > 仅 Edge TTS 语音合成与 MP3 解码需要 `edge-tts` 和 `soundfile`；纯预录 WAV 或 Windows SAPI 模式无需第三方依赖。
 
-### 2. 不开游戏先体验（控制台 UI 或命令行试听）
+#### 2. 不开游戏先体验（控制台 UI 或命令行试听）
 
 ```powershell
 # 启动独立局域网控制台，并自动打开本机浏览器（终端会同时打印手机可访问的局域网 IP）
@@ -54,7 +65,7 @@ py -3 coach.py --preview
 py -3 coach.py --demo --no-voice
 ```
 
-### 3. 安装遥测桥 DLL 并进游戏试跑
+#### 3. 安装遥测桥 DLL 并进游戏试跑
 
 1. 退出 ETS2，确认游戏插件目录 `bin\win_x64\plugins` 下没有残留旧版第三方报站 DLL 冲突。
 2. 将仓库根目录的 **`ETS2CoachSidecar.dll`** 复制到 ETS2 安装目录的 `bin\win_x64\plugins\`。
@@ -65,7 +76,7 @@ py -3 coach.py --demo --no-voice
    ```
    终端会显示完整线路、当前区间与站名、发车状态、坐标可用性，以及局域网 Web 控制台地址（例如 `http://192.168.1.x:8765`），同一 Wi-Fi 下的手机/平板直接访问即可实时监控与控制。
 
-> **手机无法访问局域网地址时**：请在 Windows Defender 防火墙首次弹窗时允许 Python 访问「专用网络」，或手动放行 TCP 端口 `8765` 的入站规则。
+> **手机无法访问局域网地址时**：请在 Windows Defender 防火墙首次弹窗时允许程序访问「专用网络」，或手动放行 TCP 端口 `8765` 的入站规则。
 
 ---
 
@@ -162,7 +173,19 @@ py -3 coach.py --demo --no-voice
 
 ---
 
-## 从源码编译 DLL 与运行测试
+## 从源码编译 DLL、打包 EXE 与运行测试
+
+### 打包独立单文件 EXE 与 Release 压缩包
+
+需要安装 `pyinstaller`（`py -3 -m pip install pyinstaller`）：
+
+```powershell
+py -3 tools/build_release.py --version v0.4
+```
+
+脚本会使用 [ETS2CoachAnnouncer.spec](ETS2CoachAnnouncer.spec) 构建独立免安装 `dist/ETS2CoachAnnouncer.exe`（内置 Web 前端、默认文案、362 城词典、416 站坐标与 Edge TTS / soundfile 运行时），并打包可直接上传 GitHub Releases 的 `release/ETS2CoachAnnouncer-v0.4-win64.zip`。
+
+仓库还附带 [.github/workflows/release.yml](.github/workflows/release.yml)：在 GitHub 推送 `v*` 标签（例如 `git tag v0.4.0 && git push origin v0.4.0`）时会自动在 Windows Runner 上编译 DLL、跑全量测试、打包 EXE/ZIP 并自动创建 GitHub Release。
 
 ### 编译 `ETS2CoachSidecar.dll`
 

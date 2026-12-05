@@ -17,7 +17,20 @@ import tempfile
 import threading
 import wave
 
-ROOT = Path(__file__).resolve().parent
+BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)).resolve()
+APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+ROOT = APP_DIR
+
+
+def resource_path(name):
+    """Prefer a user-editable file next to the app, falling back to bundled assets."""
+    external = APP_DIR / name
+    if external.exists():
+        return external
+    bundled = BUNDLE_DIR / name
+    if bundled.exists():
+        return bundled
+    return external
 LANGUAGES = ("en", "zh", "de", "ja")
 LANGUAGE_NAMES = {"en": "English", "zh": "中文", "de": "Deutsch", "ja": "日本語"}
 EVENTS = ("welcome", "next", "approach", "arrive", "approach_terminal", "arrive_terminal")
@@ -242,10 +255,13 @@ class Utterance:
 class Scripts:
     def __init__(self, settings):
         self.settings = settings
-        self.styles = load_json(ROOT / "announcements.json")
+        self.styles = load_json(resource_path("announcements.json"))
         if settings.style not in self.styles:
             raise ValueError("Unknown script style: " + settings.style)
-        self.names = load_json(settings.names_file) if settings.names_file.is_file() else {}
+        names_path = settings.names_file
+        if not names_path.is_file() and (BUNDLE_DIR / names_path.name).is_file():
+            names_path = BUNDLE_DIR / names_path.name
+        self.names = load_json(names_path) if names_path.is_file() else {}
         if not isinstance(self.names, dict) or any(not isinstance(names, dict) or
                 any(lang not in LANGUAGES or not isinstance(text, str) for lang, text in names.items())
                 for names in self.names.values()):

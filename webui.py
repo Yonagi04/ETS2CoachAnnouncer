@@ -15,9 +15,9 @@ from urllib.parse import parse_qs, urlparse
 from speech import (AudioLibrary, DEFAULT_EDGE_VOICES, EVENTS,
                     LANGUAGES, ROOT, Scripts, Utterance, apply_volume,
                     edge_rate_for, edge_voices, installed_voices,
-                    parse_rate_value, sapi_rate_for)
+                    parse_rate_value, resource_path, sapi_rate_for)
 
-WEB_DIR = ROOT / "web"
+WEB_DIR = resource_path("web")
 ACTIVE, DEPARTED, ARRIVED, PAUSED, COMPLETED = (1, 2, 4, 8, 16)
 MIME_TYPES = {
     ".html": "text/html; charset=utf-8",

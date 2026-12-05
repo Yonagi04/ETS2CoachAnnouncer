@@ -10,7 +10,7 @@ import struct
 import sys
 import time
 from typing import NamedTuple
-from speech import (DEFAULT_EDGE_VOICES, EVENTS, LANGUAGES, ROOT,
+from speech import (APP_DIR, BUNDLE_DIR, DEFAULT_EDGE_VOICES, EVENTS, LANGUAGES, ROOT,
                     Scripts, Settings, Speaker, TTS_ENGINES, edge_rate_for,
                     edge_voices, export_plan, installed_voices, parse_rate_value,
                     sapi_rate_for)
@@ -139,7 +139,7 @@ class Stations:
     def __init__(self, path=None):
         self.points = {}
         if path is None:
-            candidates = [Path.cwd()/DEFAULT_MAP, Path(__file__).resolve().parent/DEFAULT_MAP]
+            candidates = [Path.cwd()/DEFAULT_MAP, APP_DIR/DEFAULT_MAP, BUNDLE_DIR/DEFAULT_MAP]
             if os.getenv("LOCALAPPDATA"):
                 candidates.append(Path(os.environ["LOCALAPPDATA"])/"CoachAnnouncer"/DEFAULT_MAP)
             path = next((p for p in candidates if p.is_file()), None)
@@ -362,7 +362,8 @@ def main(argv=None):
     ap.add_argument("--map",type=Path)
     ap.add_argument("--threshold",type=int,default=900,help="in-game metres; 0 disables approach")
     ap.add_argument("--assume-leg-gps",action="store_true",help="experimental: GPS is to the next stop on all legs")
-    ap.add_argument("--log",type=Path,default=Path("coach-events.jsonl"))
+    default_log = APP_DIR / "coach-events.jsonl" if getattr(sys, "frozen", False) else Path("coach-events.jsonl")
+    ap.add_argument("--log",type=Path,default=default_log)
     args=ap.parse_args(_normalize_argv(sys.argv[1:] if argv is None else list(argv)))
     if not 0 <= args.threshold <= 100000:
         ap.error("threshold out of range")
@@ -371,7 +372,20 @@ def main(argv=None):
     if args.text is not None and not args.preview:
         ap.error("--text requires --preview")
     try:
-        settings=Settings.load(args.config)
+        config_path = args.config
+        if (not config_path.is_file() and config_path.resolve() == (ROOT / "coach-settings.json").resolve()
+                and (BUNDLE_DIR / "coach-settings.json").is_file()):
+            bundled_cfg = BUNDLE_DIR / "coach-settings.json"
+            try:
+                config_path.write_bytes(bundled_cfg.read_bytes())
+            except OSError:
+                settings = replace(Settings.load(bundled_cfg),
+                                   audio_dir=APP_DIR / "audio",
+                                   names_file=APP_DIR / "station-names.json")
+            else:
+                settings = Settings.load(config_path)
+        else:
+            settings = Settings.load(config_path)
         if args.engine:
             settings=replace(settings,tts_engine=args.engine)
         if args.lang:
