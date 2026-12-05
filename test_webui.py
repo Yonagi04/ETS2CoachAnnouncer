@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import wave
 
-from coach import Stations, demo
+from coach import ACTIVE, DEPARTED, Leg, Sample, Stations, Stop, demo
 from speech import ChimeSettings, Scripts, Settings, Speaker
 from webui import CoachRuntime, CoachWebServer, detect_lan_urls
 
@@ -126,6 +126,22 @@ class WebUITests(unittest.TestCase):
         _, arrived = http_json(f"{self.base}/api/state")
         self.assertEqual(arrived["telemetry"]["state"], "arrived")
         self.assertEqual([s["status"] for s in arrived["route"]["stops"]], ["origin", "arrived", "arrived"])
+
+    def test_tourist_viewpoint_route_reports_translations_and_coords(self):
+        origin = Stop("hamburg", "汉堡", "city")
+        vp = Stop("album.viewpoints.derostock", "罗斯托克市中心", "viewpoints")
+        term = Stop("gdansk", "格但斯克", "city")
+        route = (Leg(origin, vp), Leg(vp, term))
+        sample = Sample(1, 2000, 1, 0, 2, ACTIVE | DEPARTED, 20, 15000, 10, 5956, -19015,
+                        "album.viewpoints.derostock", "罗斯托克市中心", "viewpoints", "tourist_job", route)
+        self.runtime.update_sample(sample)
+        _, live = http_json(f"{self.base}/api/state")
+        vp_stop = live["route"]["stops"][1]
+        self.assertTrue(vp_stop["has_coords"])
+        self.assertEqual(vp_stop["localized"]["en"], "Rostock City Center")
+        self.assertEqual(vp_stop["localized"]["zh"], "罗斯托克市中心")
+        self.assertEqual(vp_stop["localized"]["de"], "Rostock Stadtzentrum")
+        self.assertEqual(vp_stop["localized"]["ja"], "ロストック市内中心部")
 
     def test_settings_live_patch_validation_and_persistence(self):
         status, updated = http_json(

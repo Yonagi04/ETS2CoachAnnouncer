@@ -11,11 +11,11 @@ import unittest
 from unittest.mock import Mock, patch
 import wave
 
-from coach import Announcer, Stations, demo
+from coach import ACTIVE, DEPARTED, Announcer, Leg, Sample, Stations, Stop, demo
 from speech import (AudioLibrary, ChimeSettings, EVENTS, LANGUAGES, ROOT,
                     Scripts, Settings, Speaker, Utterance, apply_volume,
-                    edge_rate_for, export_plan, generate_chime_wav, pcm16,
-                    sapi_rate_for)
+                    clean_stop_text, edge_rate_for, export_plan,
+                    generate_chime_wav, pcm16, sapi_rate_for)
 
 def wav(path, values=(1000,-1000,0,30000,-30000)):
     samples=array("h",values)
@@ -50,15 +50,54 @@ class SpeechTests(unittest.TestCase):
     def test_station_names_cover_all_bundled_ets2_cities_in_four_languages(self):
         scripts=Scripts(Settings())
         map_path=ROOT/"station-map-ets2-1.62.tsv"
-        map_cities={line.split()[1] for line in map_path.read_text(encoding="utf-8").splitlines()
-                    if line.strip() and not line.startswith("#") and line.split()[0] in ("line","tourist")}
+        rows=[line.split() for line in map_path.read_text(encoding="utf-8").splitlines()
+              if line.strip() and not line.startswith("#")]
+        map_cities={parts[1] for parts in rows if parts[0] in ("line","tourist")}
+        map_viewpoints={parts[1] for parts in rows if parts[0]=="viewpoint"}
         self.assertEqual(len(map_cities),238)
-        missing=sorted(city for city in map_cities if city not in scripts.names)
-        self.assertEqual(missing,[])
+        self.assertEqual(len(map_viewpoints),137)
+        missing_cities=sorted(city for city in map_cities if city not in scripts.names)
+        missing_viewpoints=sorted(vp for vp in map_viewpoints if vp not in scripts.names)
+        self.assertEqual(missing_cities,[])
+        self.assertEqual(missing_viewpoints,[])
         for stop_id,entry in scripts.names.items():
             self.assertEqual(set(entry),set(LANGUAGES),f"incomplete languages for {stop_id}")
             for lang,text in entry.items():
                 self.assertTrue(isinstance(text,str) and text.strip(),f"empty {lang} name for {stop_id}")
+                self.assertNotIn("<",text,f"markup leaked in {stop_id}.{lang}: {text}")
+                if lang in ("en","de"):
+                    self.assertFalse(any("\u4e00"<=ch<="\u9fff" for ch in text),
+                                     f"untranslated CJK in {stop_id}.{lang}: {text}")
+
+    def test_tourist_viewpoint_stop_translation_and_fallback(self):
+        scripts=Scripts(Settings(style="formal"))
+        for vp_id in ("derostock","album.viewpoints.derostock","unknown.viewpoint.id"):
+            origin=Stop("hamburg","汉堡","city")
+            vp=Stop(vp_id,"罗斯托克市中心","viewpoints")
+            term=Stop("gdansk","格但斯克","city")
+            route=(Leg(origin,vp),Leg(vp,term))
+            sample=Sample(1,1000,1,0,2,ACTIVE|DEPARTED,20,12000,10,0,0,vp_id,"罗斯托克市中心","viewpoints","tourist_job",route)
+            from coach import announcement
+            messages=scripts.render(announcement(sample,"next"),sample)
+            by_lang={m.language:m.text for m in messages}
+            self.assertIn("Gdańsk",by_lang["en"])
+            self.assertIn("Rostock City Center",by_lang["en"])
+            self.assertNotIn("罗斯托克",by_lang["en"])
+            self.assertIn("格但斯克",by_lang["zh"])
+            self.assertIn("罗斯托克市中心",by_lang["zh"])
+            self.assertIn("Danzig",by_lang["de"])
+            self.assertIn("Rostock Stadtzentrum",by_lang["de"])
+            self.assertNotIn("罗斯托克",by_lang["de"])
+            self.assertIn("グダニスク",by_lang["ja"])
+            self.assertIn("ロストック市内中心部",by_lang["ja"])
+            self.assertNotIn("罗斯托克",by_lang["ja"])
+            planned=scripts.render_route(sample,include_approach=True,start_stage=0)
+            self.assertTrue(any(m.language=="en" and "Rostock City Center" in m.text for m in planned))
+        # British spelling & <br> cleanup fallback
+        self.assertEqual(scripts.station("unmapped","de","Rostock City Centre"),"Rostock Stadtzentrum")
+        self.assertEqual(scripts.station("unmapped","zh","Greenhouses of<br>El Ejido"),"埃尔埃希多温室群")
+        self.assertEqual(scripts.station("unmapped_mod","en","Scenic<br>Overlook"),"Scenic Overlook")
+        self.assertEqual(clean_stop_text("  A<br/>B \n C "), "A B C")
 
     def test_order_and_localized_names_for_each_event(self):
         scripts=Scripts(Settings(style="warm"))

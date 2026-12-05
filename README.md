@@ -16,8 +16,8 @@
   - 实时查看当前线路、各站四语译名、坐标状态、车速、区间、下一站距离与预热进度；
   - 一键在**电脑扬声器播报**或**手机/浏览器本机试听**任意站点/场景，支持随时停止与自定义临时插播；
   - 滑动实时调节播报音量（0%～200%）、提示音、文案风格、语种顺序、四语音色与语速，并一键保存回配置文件。
-- **完整欧洲城市多语词典与站点坐标**：
-  - [station-names.json](station-names.json) 收录 **362 个真实欧洲 ETS2 城市**（100% 覆盖随包 238 个客运/观光站 + 124 个主要城市）的英/中/德/日规范译名；
+- **完整欧洲城市与景点多语词典与坐标**：
+  - [station-names.json](station-names.json) 收录全部 **391 个 ETS2 城市**（含兼容别名共 402 条）与全部 **137 个观光景点（Viewpoints）** 的英/中/德/日规范译名，100% 覆盖随包 416 个客运站、观光站与景点；
   - [station-map-ets2-1.62.tsv](station-map-ets2-1.62.tsv) 随包提供 **416 条**标准地图客运站/观光站/观景点坐标，日常运行无需联网查坐标。
 - **四套广播文案风格**：内置 `formal`（完整仪式感，默认）、`warm`（正式温和）、`concise`（简洁大巴）、`current`（极简短句），覆盖始发欢迎、途经再发车、中途预告、中途到达、终点预告、终点到达六大场景。
 
@@ -163,7 +163,7 @@ py -3 coach.py --demo --no-voice
 ├── web/                                 # 响应式 Web 控制台前端（HTML / CSS / JS）
 ├── coach-settings.json                  # 默认运行配置
 ├── announcements.json                   # 四套风格 × 四语 × 六场景广播文案
-├── station-names.json                   # 362 个欧洲城市四语译名词典
+├── station-names.json                   # 欧洲城市与 137 个观光景点四语译名词典
 ├── station-map-ets2-1.62.tsv            # ETS2 1.62 标准地图 416 条站点/观景点坐标
 ├── tools/                               # 坐标导出脚本与日志录音清单工具
 ├── samples/                             # 72 条文案样例与预生成音频清单
@@ -183,7 +183,7 @@ py -3 coach.py --demo --no-voice
 py -3 tools/build_release.py --version v0.4
 ```
 
-脚本会使用 [ETS2CoachAnnouncer.spec](ETS2CoachAnnouncer.spec) 构建独立免安装 `dist/ETS2CoachAnnouncer.exe`（内置 Web 前端、默认文案、362 城词典、416 站坐标与 Edge TTS / soundfile 运行时），并打包可直接上传 GitHub Releases 的 `release/ETS2CoachAnnouncer-v0.4-win64.zip`。
+脚本会使用 [ETS2CoachAnnouncer.spec](ETS2CoachAnnouncer.spec) 构建独立免安装 `dist/ETS2CoachAnnouncer.exe`（内置 Web 前端、默认文案、全图城市与景点四语词典、416 站坐标与 Edge TTS / soundfile 运行时），并打包可直接上传 GitHub Releases 的 `release/ETS2CoachAnnouncer-v0.4-win64.zip`。
 
 仓库还附带 [.github/workflows/release.yml](.github/workflows/release.yml)：在 GitHub 推送 `v*` 标签（例如 `git tag v0.4.0 && git push origin v0.4.0`）时会自动在 Windows Runner 上编译 DLL、跑全量测试、打包 EXE/ZIP 并自动创建 GitHub Release。
 

@@ -46,6 +46,34 @@ DEFAULT_EDGE_VOICES = {
     "ja": "ja-JP-NanamiNeural",
 }
 RATE_PERCENT_RE = re.compile(r"^([+-]?)(\d+)%$")
+VIEWPOINT_PREFIX = "album.viewpoints."
+_HTML_BREAK_RE = re.compile(r"\s*(?:<br\s*/?>|\r|\n)+\s*", re.IGNORECASE)
+_MULTI_SPACE_RE = re.compile(r"\s+")
+
+
+def clean_stop_text(text):
+    """Normalize game-supplied stop display names (strip <br> tags and excess whitespace)."""
+    if not text:
+        return ""
+    cleaned = _HTML_BREAK_RE.sub(" ", str(text))
+    return _MULTI_SPACE_RE.sub(" ", cleaned).strip()
+
+
+def _name_lookup_keys(text):
+    cleaned = clean_stop_text(text).casefold()
+    if not cleaned:
+        return ()
+    keys = [cleaned]
+    if cleaned.startswith("the "):
+        keys.append(cleaned[4:])
+    expanded = []
+    for item in keys:
+        expanded.append(item)
+        if "centre" in item:
+            expanded.append(item.replace("centre", "center"))
+        elif "center" in item:
+            expanded.append(item.replace("center", "centre"))
+    return tuple(dict.fromkeys(expanded))
 
 
 def _safe_print(*args):
@@ -278,9 +306,56 @@ class Scripts:
                 any(lang not in LANGUAGES or not isinstance(text, str) for lang, text in names.items())
                 for names in self.names.values()):
             raise ValueError("Station names must map stop IDs to language/text dictionaries")
+        self._names_lower = {}
+        self._names_by_text = {}
+        for sid, entry in self.names.items():
+            lower_sid = sid.strip().lower()
+            if lower_sid and lower_sid not in self._names_lower:
+                self._names_lower[lower_sid] = entry
+            for text in entry.values():
+                for key in _name_lookup_keys(text):
+                    if key not in self._names_by_text:
+                        self._names_by_text[key] = entry
+                    elif self._names_by_text[key] is not None and self._names_by_text[key] != entry:
+                        self._names_by_text[key] = None
+
+    def _lookup_entry(self, stop_id, fallback=None):
+        sid = (stop_id or "").strip()
+        if sid:
+            entry = self.names.get(sid)
+            if entry is not None:
+                return entry
+            low = sid.lower()
+            entry = self._names_lower.get(low)
+            if entry is not None:
+                return entry
+            if low.startswith(VIEWPOINT_PREFIX):
+                entry = self._names_lower.get(low[len(VIEWPOINT_PREFIX):])
+                if entry is not None:
+                    return entry
+            else:
+                entry = self._names_lower.get(VIEWPOINT_PREFIX + low)
+                if entry is not None:
+                    return entry
+        for key in _name_lookup_keys(fallback):
+            entry = self._names_by_text.get(key)
+            if entry is not None:
+                return entry
+        return None
 
     def station(self, stop_id, language, fallback):
-        return self.names.get(stop_id, {}).get(language) or fallback or stop_id.replace("_", " ")
+        entry = self._lookup_entry(stop_id, fallback)
+        if entry:
+            localized = entry.get(language)
+            if localized:
+                return localized
+        cleaned = clean_stop_text(fallback)
+        if cleaned:
+            return cleaned
+        sid = (stop_id or "").strip()
+        if sid.lower().startswith(VIEWPOINT_PREFIX):
+            sid = sid[len(VIEWPOINT_PREFIX):]
+        return sid.replace("_", " ")
 
     def render(self, event, sample):
         kind = event.event
@@ -300,12 +375,12 @@ class Scripts:
         if not sample or not sample.route:
             return ()
         terminal = sample.route[-1].destination
-        terminal_fallback = terminal.name.strip() or terminal.id.replace("_", " ")
+        terminal_fallback = clean_stop_text(terminal.name) or terminal.id.removeprefix(VIEWPOINT_PREFIX).replace("_", " ")
         seen = set()
         result = []
         for stage in range(max(0, start_stage), len(sample.route)):
             stop = sample.route[stage].destination
-            stop_fallback = stop.name.strip() or stop.id.replace("_", " ")
+            stop_fallback = clean_stop_text(stop.name) or stop.id.removeprefix(VIEWPOINT_PREFIX).replace("_", " ")
             is_terminal = (stage == len(sample.route) - 1)
             kinds = ["welcome" if stage == 0 and self.settings.style != "current" else "next"]
             if include_approach:

@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 
 from speech import (AudioLibrary, DEFAULT_EDGE_VOICES, EVENTS,
                     LANGUAGES, ROOT, Scripts, Utterance, apply_volume,
-                    edge_rate_for, edge_voices, installed_voices,
+                    clean_stop_text, edge_rate_for, edge_voices, installed_voices,
                     parse_rate_value, resource_path, sapi_rate_for)
 
 WEB_DIR = resource_path("web")
@@ -127,7 +127,7 @@ class CoachRuntime:
     def _stop_has_coords(self, stop_id, stop_type, market):
         if self.stations is None:
             return None
-        if stop_type == "viewpoints":
+        if stop_type in ("viewpoints", "viewpoint") or stop_id.startswith("album.viewpoints."):
             key = ("viewpoint", stop_id.removeprefix("album.viewpoints."))
             return self.stations.points.get(key) is not None
         if stop_type != "city":
@@ -142,7 +142,7 @@ class CoachRuntime:
         if sample and (sample.flags & ACTIVE) and sample.route:
             stops = []
             origin = sample.route[0].source
-            origin_fallback = origin.name.strip() or origin.id.replace("_", " ")
+            origin_fallback = clean_stop_text(origin.name) or origin.id.removeprefix("album.viewpoints.").replace("_", " ")
             stops.append({
                 "index": 0,
                 "role": "origin",
@@ -156,7 +156,7 @@ class CoachRuntime:
             last_stage = len(sample.route) - 1
             for idx, leg in enumerate(sample.route):
                 dest = leg.destination
-                dest_fallback = dest.name.strip() or dest.id.replace("_", " ")
+                dest_fallback = clean_stop_text(dest.name) or dest.id.removeprefix("album.viewpoints.").replace("_", " ")
                 if leg.flags & ARRIVED:
                     status = "arrived"
                 elif idx == sample.stage:
@@ -281,7 +281,7 @@ class CoachRuntime:
             "distance_m": distance_m,
             "has_coords": has_coords,
             "stop_id": sample.stop,
-            "stop_name": sample.name.strip() or sample.stop.replace("_", " "),
+            "stop_name": clean_stop_text(sample.name) or sample.stop.removeprefix("album.viewpoints.").replace("_", " "),
             "market": sample.market,
         }
 
@@ -469,9 +469,9 @@ class CoachRuntime:
             cur_dest = sample.route[min(sample.stage, len(sample.route) - 1)].destination
             term_dest = sample.route[-1].destination
             default_stop_id = cur_dest.id
-            default_stop_name = cur_dest.name.strip() or cur_dest.id
+            default_stop_name = clean_stop_text(cur_dest.name) or cur_dest.id
             default_term_id = term_dest.id
-            default_term_name = term_dest.name.strip() or term_dest.id
+            default_term_name = clean_stop_text(term_dest.name) or term_dest.id
 
         stop_id = str(payload.get("stop_id") or default_stop_id)
         stop_name = str(payload.get("stop_name") or stop_id)

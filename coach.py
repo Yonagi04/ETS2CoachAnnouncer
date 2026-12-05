@@ -11,9 +11,9 @@ import sys
 import time
 from typing import NamedTuple
 from speech import (APP_DIR, BUNDLE_DIR, DEFAULT_EDGE_VOICES, EVENTS, LANGUAGES, ROOT,
-                    Scripts, Settings, Speaker, TTS_ENGINES, edge_rate_for,
-                    edge_voices, export_plan, installed_voices, parse_rate_value,
-                    sapi_rate_for)
+                    Scripts, Settings, Speaker, TTS_ENGINES, clean_stop_text,
+                    edge_rate_for, edge_voices, export_plan, installed_voices,
+                    parse_rate_value, sapi_rate_for)
 
 HEADER = struct.Struct("<IIQQIIIIddddd96s256s32s32s")
 LEG_WIRE = struct.Struct("<96s256s32s96s256s32sII")
@@ -66,7 +66,7 @@ class Announcement(NamedTuple):
     stage: int
 
 def announcement(s, event, distance=None, source=None):
-    return Announcement(event, s.name.strip() or s.stop.replace("_", " "),
+    return Announcement(event, clean_stop_text(s.name) or s.stop.removeprefix("album.viewpoints.").replace("_", " "),
                         distance, source, s.stop, s.stage)
 
 def decode_string(value):
@@ -162,7 +162,7 @@ class Stations:
                         self.points[key] = (x,z) if self.points.get(key,(x,z)) == (x,z) else None
 
     def lookup(self,s):
-        if s.type == "viewpoints":
+        if s.type in ("viewpoints", "viewpoint") or s.stop.startswith("album.viewpoints."):
             stop = s.stop.removeprefix("album.viewpoints.")
             return self.points.get(("viewpoint", stop))
         if s.type != "city":
@@ -319,7 +319,7 @@ def route_text(s):
     if not s.route:
         return ""
     stops = [s.route[0].source] + [leg.destination for leg in s.route]
-    return " → ".join(stop.name.strip() or stop.id or "未知站点" for stop in stops)
+    return " → ".join(clean_stop_text(stop.name) or stop.id or "未知站点" for stop in stops)
 
 def _normalize_argv(argv):
     result = []

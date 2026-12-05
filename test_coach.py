@@ -194,6 +194,8 @@ class CoachTests(unittest.TestCase):
         self.assertIsNotNone(st.lookup(replace(s,stop="koln")))
         self.assertEqual(st.lookup(replace(s,stop="koln",market="tourist_job")),st.lookup(replace(s,stop="koln")))
         self.assertIsNotNone(st.lookup(replace(s,type="viewpoints",stop="album.viewpoints.atbrenner")))
+        self.assertEqual(st.lookup(replace(s,type="viewpoints",stop="derostock")),
+                         st.lookup(replace(s,type="viewpoint",stop="album.viewpoints.derostock")))
     def test_full_route_and_demo_log_previous_stop(self):
         self.assertEqual(route_text(next(demo())),"始发站 → 科隆 → 杜塞尔多夫")
         with tempfile.TemporaryDirectory() as d:

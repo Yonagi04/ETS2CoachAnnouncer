@@ -462,8 +462,8 @@
       ? `<optgroup label="${escapeHtml(label)}">${items.map((o) => `<option value="${escapeHtml(o.id)}" data-name="${escapeHtml(o.name)}">${escapeHtml(o.label)}</option>`).join("")}</optgroup>`
       : "";
 
-    const html = (renderGroup("当前线路站点", matchedRoute) + renderGroup(`词典城市 (${matchedDict.length})`, matchedDict))
-      || `<option value="">未找到匹配城市</option>`;
+    const html = (renderGroup("当前线路站点", matchedRoute) + renderGroup(`词典城市与景点 (${matchedDict.length})`, matchedDict))
+      || `<option value="">未找到匹配站点</option>`;
 
     const prevStop = $("preview-stop").value;
     const prevTerm = $("preview-terminal").value;
