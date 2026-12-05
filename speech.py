@@ -45,6 +45,15 @@ DEFAULT_EDGE_VOICES = {
 RATE_PERCENT_RE = re.compile(r"^([+-]?)(\d+)%$")
 
 
+def _safe_print(*args):
+    text = " ".join(str(arg) for arg in args)
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:
+        encoding = getattr(sys.stdout, "encoding", None) or "ascii"
+        print(text.encode(encoding, errors="replace").decode(encoding, errors="replace"), flush=True)
+
+
 def load_json(path):
     with Path(path).open(encoding="utf-8-sig") as stream:
         return json.load(stream)
@@ -574,7 +583,7 @@ class AudioLibrary:
         if self._on_warning:
             self._on_warning(message)
         else:
-            print(message, flush=True)
+            _safe_print(message)
 
     def _get_sapi_voices(self):
         with self._voices_lock:
@@ -732,7 +741,7 @@ class Speaker:
             try:
                 voices = installed_voices()
             except (OSError, subprocess.SubprocessError, ValueError) as error:
-                print("系统音色检测失败，仍可使用预录 WAV：", error, flush=True)
+                _safe_print("系统音色检测失败，仍可使用预录 WAV：", error)
                 voices = []
         self.library = AudioLibrary(settings, voices)
         self.waiting = queue.Queue(1)
@@ -815,9 +824,9 @@ class Speaker:
                     "failed": 0,
                 }
         if pending == 0:
-            print(f"线路语音已全部命中本地缓存（{total} 条），零延迟就绪。", flush=True)
+            _safe_print(f"线路语音已全部命中本地缓存（{total} 条），零延迟就绪。")
             return
-        print(f"后台预合成线路语音：共 {total} 条（已缓存 {cached_count} 条，待合成 {pending} 条）...", flush=True)
+        _safe_print(f"后台预合成线路语音：共 {total} 条（已缓存 {cached_count} 条，待合成 {pending} 条）...")
         ready = 0
         failed = 0
         for item in utterances:
@@ -832,7 +841,7 @@ class Speaker:
                 warning = ("prewarm", item.language, type(error).__name__)
                 if warning not in self.warnings:
                     self.warnings.add(warning)
-                    print("预合成语音失败（仍将在播报时重试或保留文字）：", error, flush=True)
+                    _safe_print("预合成语音失败（仍将在播报时重试或保留文字）：", error)
             with self._prewarm_lock:
                 if not cancel.is_set():
                     self._prewarm_state = {
@@ -856,9 +865,9 @@ class Speaker:
                 }
         if not self.closed.is_set() and not cancel.is_set():
             if failed:
-                print(f"线路语音预合成结束：{ready}/{total} 条已就绪，{failed} 条失败。", flush=True)
+                _safe_print(f"线路语音预合成结束：{ready}/{total} 条已就绪，{failed} 条失败。")
             else:
-                print(f"线路语音预合成完成：{ready}/{total} 条已就绪。", flush=True)
+                _safe_print(f"线路语音预合成完成：{ready}/{total} 条已就绪。")
 
     def close(self):
         self.closed.set()
@@ -946,7 +955,7 @@ class Speaker:
                             warning = ("chime", type(chime_error).__name__)
                             if warning not in self.warnings:
                                 self.warnings.add(warning)
-                                print("广播提示音不可用（已跳过提示音）：", chime_error, flush=True)
+                                _safe_print("广播提示音不可用（已跳过提示音）：", chime_error)
                     with self.lock:
                         self._now_playing = {
                             "language": message.language,
@@ -965,7 +974,7 @@ class Speaker:
                     warning = (message.language, type(error).__name__)
                     if warning not in self.warnings:
                         self.warnings.add(warning)
-                        print("语音不可用（已保留文字播报）：", error, flush=True)
+                        _safe_print("语音不可用（已保留文字播报）：", error)
         finally:
             with self.lock:
                 self._speaking = False
