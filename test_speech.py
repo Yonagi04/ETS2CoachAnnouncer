@@ -84,6 +84,7 @@ class SpeechTests(unittest.TestCase):
 
     def test_settings_validation_and_relative_paths(self):
         with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory).resolve()
             config=Path(directory)/"settings.json"
             config.write_text(json.dumps({
                 "volume":150,"audio_dir":"recordings","languages":["en","zh"],
@@ -93,12 +94,12 @@ class SpeechTests(unittest.TestCase):
                 "prewarm":False
             }))
             settings=Settings.load(config)
-            self.assertEqual((settings.volume,settings.languages,settings.audio_dir),(150,("en","zh"),Path(directory)/"recordings"))
+            self.assertEqual((settings.volume,settings.languages,settings.audio_dir),(150,("en","zh"),base/"recordings"))
             self.assertEqual(edge_rate_for(settings,"en"),"-5%")
             self.assertEqual(edge_rate_for(settings,"zh"),"-10%")
             self.assertEqual(sapi_rate_for(settings,"en"),-1)
             self.assertEqual(sapi_rate_for(settings,"zh"),-2)
-            self.assertEqual(settings.chime.file,Path(directory)/"ding.wav")
+            self.assertEqual(settings.chime.file,base/"ding.wav")
             self.assertFalse(settings.prewarm)
             config.write_text(json.dumps({"chime":False,"fallback_engine":None}))
             minimal=Settings.load(config)
