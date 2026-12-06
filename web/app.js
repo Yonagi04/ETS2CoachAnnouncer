@@ -7,6 +7,8 @@
     arrive: "已到达",
     approach_terminal: "终点站预告",
     arrive_terminal: "终点站到达",
+    depart: "起步提醒",
+    refuel: "临时停车加油",
     custom: "自定义广播",
   };
   const ALL_LANGS = ["en", "zh", "de", "ja"];
@@ -127,9 +129,15 @@
       if (playId !== state.browserPlayId) return;
       if (!preview.utterances || !preview.utterances.length) return;
 
-      // Prefetch chime & all languages in parallel; play chime only after synthesis succeeds.
+      // Prefetch chime, post alert, & all languages in parallel; play chime only after synthesis succeeds.
       const chimePromise = preview.chime_enabled
         ? fetch("/api/audio/chime", { signal })
+            .then((res) => (res.status === 200 ? res.blob() : null))
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const postAudioPromise = preview.post_audio_url
+        ? fetch(preview.post_audio_url, { signal })
             .then((res) => (res.status === 200 ? res.blob() : null))
             .catch(() => null)
         : Promise.resolve(null);
@@ -139,7 +147,11 @@
         job.promise = fetch("/api/audio/synthesize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ language: utt.language, text: utt.text }),
+          body: JSON.stringify({
+            language: utt.language,
+            text: utt.text,
+            rate_offset: utt.rate_offset || 0,
+          }),
           signal,
         })
           .then(async (res) => {
@@ -194,6 +206,22 @@
         if (playId !== state.browserPlayId) return;
         if (i < jobs.length - 1 && preview.gap_ms > 0) {
           await sleep(preview.gap_ms, playId);
+        }
+      }
+
+      if (preview.post_audio_url && playId === state.browserPlayId) {
+        const postBlob = await postAudioPromise;
+        if (playId !== state.browserPlayId) return;
+        if (postBlob) {
+          if (preview.post_audio_gap_ms > 0) await sleep(preview.post_audio_gap_ms, playId);
+          if (playId !== state.browserPlayId) return;
+          state.browserSpeaking = {
+            phase: "alert",
+            language: "PA",
+            text: preview.post_audio_label || "起步提示音...",
+          };
+          renderNowPlaying();
+          await playBlobInBrowser(postBlob, playId);
         }
       }
     } catch (err) {
@@ -281,7 +309,7 @@
     }
     bar.classList.remove("hidden");
     stopBtn.classList.add("pulsing");
-    const phaseMap = { synthesizing: "合成中", chime: "提示音", playing: "播报中" };
+    const phaseMap = { synthesizing: "合成中", chime: "提示音", playing: "播报中", alert: "提示音" };
     $("now-playing-title").textContent = `${active.source} · ${phaseMap[active.phase] || "播报中"} [${active.language}]`;
     $("now-playing-detail").textContent = active.text || "";
   }
@@ -502,15 +530,22 @@
         method: "POST",
         body: JSON.stringify(currentPreviewPayload()),
       });
-      $("preview-script-box").innerHTML = res.utterances.map((u) => `
+      const linesHtml = res.utterances.map((u) => `
         <div class="script-line">
           <div class="script-line-head">
-            <span class="lang-tag">${escapeHtml(u.language)}</span>
+            <div>
+              <span class="lang-tag">${escapeHtml(u.language)}</span>
+              ${u.rate_offset ? `<span class="pill pill-warn">语速 ${u.rate_offset > 0 ? "+" : ""}${escapeHtml(u.rate_offset)}%</span>` : ""}
+            </div>
             <span class="pill ${u.cached ? "pill-ok" : "pill-subtle"}">${u.cached ? "已缓存 · 零延迟" : "首次需合成"}</span>
           </div>
           <div>${escapeHtml(u.text)}</div>
         </div>
       `).join("");
+      const postHintHtml = res.post_audio_label
+        ? `<div class="script-line"><div class="script-line-head"><span class="lang-tag">PA</span><span class="pill pill-ok">播报后自动鸣响</span></div><div>${escapeHtml(res.post_audio_label)}（7 声“嘟”音 · 5 秒）</div></div>`
+        : "";
+      $("preview-script-box").innerHTML = linesHtml + postHintHtml;
     } catch (err) {
       $("preview-script-box").innerHTML = `<div class="empty">${escapeHtml(err.message)}</div>`;
     }
@@ -710,6 +745,9 @@
     const cur = Boolean(state.data?.settings?.chime?.enabled);
     patchSettings({ chime: { enabled: !cur } });
   });
+
+  $("btn-quick-depart").addEventListener("click", () => triggerAnnouncement({ event: "depart" }));
+  $("btn-quick-refuel").addEventListener("click", () => triggerAnnouncement({ event: "refuel" }));
 
   $("target-pc").addEventListener("click", () => { state.target = "pc"; syncTargetButtons(); });
   $("target-browser").addEventListener("click", () => { state.target = "browser"; syncTargetButtons(); });

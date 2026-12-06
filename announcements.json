@@ -6,7 +6,9 @@
       "approach": "We are approaching {name}.",
       "arrive": "We have arrived at {name}. Please take your belongings.",
       "approach_terminal": "We are approaching our final stop, {name}.",
-      "arrive_terminal": "We have arrived at our final stop, {name}. Thank you for travelling with us."
+      "arrive_terminal": "We have arrived at our final stop, {name}. Thank you for travelling with us.",
+      "depart": "Coach departing. Please stay seated, hold on, and keep clear of the doors.",
+      "refuel": "Brief refueling stop ahead. Please do not use electronic devices or phones, and stay on board."
     },
     "zh": {
       "welcome": "车辆已出发，下一站，{name}。",
@@ -14,7 +16,9 @@
       "approach": "即将到达，{name}。",
       "arrive": "已到达，{name}。请下车的乘客带好随身物品。",
       "approach_terminal": "即将到达终点站，{name}。",
-      "arrive_terminal": "已到达终点站，{name}。感谢乘坐。"
+      "arrive_terminal": "已到达终点站，{name}。感谢乘坐。",
+      "depart": "车辆即将启动，请坐稳扶好，不要靠近车门。",
+      "refuel": "车辆即将在前方加油站临时停车加油，请勿使用电子设备或拨打电话，也不要下车。"
     },
     "de": {
       "welcome": "Wir sind abgefahren. Nächster Halt: {name}.",
@@ -22,7 +26,9 @@
       "approach": "Wir erreichen in Kürze {name}.",
       "arrive": "Wir haben {name} erreicht. Bitte nehmen Sie Ihr Gepäck mit.",
       "approach_terminal": "Wir erreichen in Kürze unsere Endhaltestelle {name}.",
-      "arrive_terminal": "Wir haben unsere Endhaltestelle {name} erreicht. Vielen Dank, dass Sie mit uns gereist sind."
+      "arrive_terminal": "Wir haben unsere Endhaltestelle {name} erreicht. Vielen Dank, dass Sie mit uns gereist sind.",
+      "depart": "Bus fährt ab. Bitte sitzen bleiben, festhalten und von den Türen zurücktreten.",
+      "refuel": "Kurzer Tankstopp an der Tankstelle voraus. Bitte keine Handys oder elektronischen Geräte benutzen und im Bus bleiben."
     },
     "ja": {
       "welcome": "発車しました。次は、{name}です。",
@@ -30,7 +36,9 @@
       "approach": "まもなく、{name}に到着します。",
       "arrive": "{name}に到着しました。お忘れ物にご注意ください。",
       "approach_terminal": "まもなく、終点の{name}に到着します。",
-      "arrive_terminal": "終点の{name}に到着しました。ご乗車ありがとうございました。"
+      "arrive_terminal": "終点の{name}に到着しました。ご乗車ありがとうございました。",
+      "depart": "まもなく発車します。しっかりおつかまりになり、ドアから離れてください。",
+      "refuel": "前方で給油のため一時停車します。電子機器の使用や通話はお控えいただき、降車しないでください。"
     }
   },
   "warm": {
@@ -40,7 +48,9 @@
       "approach": "We will shortly be arriving at {name}. If you are leaving us here, please gather your belongings and remain seated until the coach has come to a complete stop.",
       "arrive": "We have arrived at {name}. If you are leaving us here, please take all your belongings and mind your step. Passengers travelling further should remain on board until we depart again.",
       "approach_terminal": "We will shortly be arriving at our final stop, {name}. Please check that you have all your belongings, including items on your seat and in the overhead rack. Remain seated until the coach has stopped.",
-      "arrive_terminal": "We have arrived at our final stop, {name}. All passengers are kindly requested to leave the coach, taking all their belongings. Thank you for travelling with us, and we wish you a pleasant onward journey."
+      "arrive_terminal": "We have arrived at our final stop, {name}. All passengers are kindly requested to leave the coach, taking all their belongings. Thank you for travelling with us, and we wish you a pleasant onward journey.",
+      "depart": "Coach departing. Please stay seated, hold on, and keep clear of the doors.",
+      "refuel": "We will shortly make a brief stop at the fuel station ahead to refuel. For everyone's safety, please do not use electronic devices or make phone calls, and please remain on board. Thank you."
     },
     "zh": {
       "welcome": "各位乘客，欢迎乘坐本次班车。本次班车开往{terminal}，下一站是{name}。车辆已经出发，请系好安全带，并将随身行李妥善放置。祝您旅途愉快。",
@@ -48,7 +58,9 @@
       "approach": "各位乘客，前方即将到达{name}站。请在本站下车的乘客提前整理随身物品，待车辆停稳后再起身下车。",
       "arrive": "{name}站到了。请下车的乘客带好随身行李，注意脚下安全。继续乘车的乘客请留在车内，等候车辆再次出发。",
       "approach_terminal": "各位乘客，前方即将到达本次班车的终点站，{name}。请检查座位和行李架，确认随身物品已收齐。待车辆停稳后，再有序下车。",
-      "arrive_terminal": "本次班车的终点站，{name}站到了。请全体乘客携带好随身物品，有序下车。感谢您的乘坐，祝您接下来的旅途顺利。"
+      "arrive_terminal": "本次班车的终点站，{name}站到了。请全体乘客携带好随身物品，有序下车。感谢您的乘坐，祝您接下来的旅途顺利。",
+      "depart": "车辆即将启动，请坐稳扶好，不要靠近车门。",
+      "refuel": "各位乘客，车辆即将在前方加油站临时停车加油。加油期间请不要使用电子设备或拨打电话，也请留在座位上不要下车。感谢您的配合。"
     },
     "de": {
       "welcome": "Liebe Fahrgäste, herzlich willkommen an Bord unseres Busses nach {terminal}. Unser nächster Halt ist {name}. Wir sind nun abgefahren. Bitte legen Sie Ihren Sicherheitsgurt an und verstauen Sie Ihr Handgepäck sicher. Wir wünschen Ihnen eine angenehme Reise.",
@@ -56,7 +68,9 @@
       "approach": "Liebe Fahrgäste, wir erreichen in Kürze {name}. Wenn Sie hier aussteigen, bereiten Sie bitte Ihr Gepäck vor. Bleiben Sie sitzen, bis der Bus vollständig zum Stillstand gekommen ist.",
       "arrive": "Wir haben {name} erreicht. Bitte nehmen Sie beim Aussteigen Ihr gesamtes Gepäck mit und achten Sie auf die Stufen. Fahrgäste, die weiterreisen, bleiben bitte bis zur Weiterfahrt im Bus.",
       "approach_terminal": "Liebe Fahrgäste, wir erreichen in Kürze unsere Endhaltestelle {name}. Bitte kontrollieren Sie Ihren Sitzplatz und die Gepäckablage auf persönliche Gegenstände. Bleiben Sie sitzen, bis der Bus zum Stillstand gekommen ist.",
-      "arrive_terminal": "Wir haben unsere Endhaltestelle {name} erreicht. Bitte steigen Sie alle aus und nehmen Sie Ihre persönlichen Gegenstände mit. Vielen Dank, dass Sie mit uns gereist sind. Wir wünschen Ihnen eine gute Weiterreise."
+      "arrive_terminal": "Wir haben unsere Endhaltestelle {name} erreicht. Bitte steigen Sie alle aus und nehmen Sie Ihre persönlichen Gegenstände mit. Vielen Dank, dass Sie mit uns gereist sind. Wir wünschen Ihnen eine gute Weiterreise.",
+      "depart": "Bus fährt ab. Bitte sitzen bleiben, festhalten und von den Türen zurücktreten.",
+      "refuel": "Liebe Fahrgäste, wir halten in Kürze an der Tankstelle voraus zum Tanken. Bitte benutzen Sie während des Tankens keine elektronischen Geräte oder Mobiltelefone und bleiben Sie im Bus. Vielen Dank."
     },
     "ja": {
       "welcome": "本日はご乗車いただき、ありがとうございます。このバスは{terminal}行きです。次の停車地は{name}です。ただいま発車いたしました。シートベルトをお締めになり、お手荷物は安全な場所にお収めください。どうぞ快適な旅をお楽しみください。",
@@ -64,7 +78,9 @@
       "approach": "まもなく、{name}に到着いたします。こちらでお降りのお客様は、お手荷物をご確認ください。バスが完全に停車してから、席をお立ちください。",
       "arrive": "{name}に到着いたしました。お降りのお客様は、お忘れ物のないよう、お足元にお気をつけください。引き続きご乗車のお客様は、車内で次の発車をお待ちください。",
       "approach_terminal": "まもなく、終点の{name}に到着いたします。座席や荷物棚にお忘れ物がないか、今一度お確かめください。バスが完全に停車してから、順番にお降りください。",
-      "arrive_terminal": "終点の{name}に到着いたしました。すべてのお客様は、お手荷物をお持ちのうえ、順番にお降りください。本日はご乗車いただき、ありがとうございました。この先もどうぞお気をつけてお出かけください。"
+      "arrive_terminal": "終点の{name}に到着いたしました。すべてのお客様は、お手荷物をお持ちのうえ、順番にお降りください。本日はご乗車いただき、ありがとうございました。この先もどうぞお気をつけてお出かけください。",
+      "depart": "まもなく発車します。しっかりおつかまりになり、ドアから離れてください。",
+      "refuel": "まもなく前方の給油所で一時停車し、給油いたします。安全のため、携帯電話や電子機器のご使用・通話はお控えいただき、車内でお待ちください。ご協力ありがとうございます。"
     }
   },
   "concise": {
@@ -74,7 +90,9 @@
       "approach": "Our next stop is {name}. Please have your belongings ready and remain seated until the coach stops.",
       "arrive": "This is {name}. Please take your belongings and mind your step. Passengers travelling further should stay on board.",
       "approach_terminal": "We are approaching our final stop, {name}. Please check that you have all your belongings.",
-      "arrive_terminal": "This is {name}, our final stop. Please take all your belongings when leaving the coach. Thank you, and have a good day."
+      "arrive_terminal": "This is {name}, our final stop. Please take all your belongings when leaving the coach. Thank you, and have a good day.",
+      "depart": "Coach departing. Please stay seated, hold on, and keep clear of the doors.",
+      "refuel": "We are stopping ahead to refuel. Please do not use electronic devices or phones, and remain on board."
     },
     "zh": {
       "welcome": "欢迎乘坐前往{terminal}的班车。下一站{name}，请系好安全带。祝您旅途愉快。",
@@ -82,7 +100,9 @@
       "approach": "前方即将到达{name}。请下车的乘客准备好行李，待车辆停稳后再下车。",
       "arrive": "{name}到了。请带好随身物品，注意脚下安全。继续乘车的乘客请留在车内。",
       "approach_terminal": "前方即将到达终点站{name}，请检查并带好全部随身物品。",
-      "arrive_terminal": "终点站{name}到了。请携带好随身物品下车。感谢乘坐，祝您一路顺利。"
+      "arrive_terminal": "终点站{name}到了。请携带好随身物品下车。感谢乘坐，祝您一路顺利。",
+      "depart": "车辆即将启动，请坐稳扶好，不要靠近车门。",
+      "refuel": "前方加油站将临时停车加油，请勿使用电子设备或拨打电话，并留在车内不要下车。"
     },
     "de": {
       "welcome": "Willkommen an Bord unseres Busses nach {terminal}. Nächster Halt: {name}. Bitte schnallen Sie sich an. Wir wünschen Ihnen eine gute Fahrt.",
@@ -90,7 +110,9 @@
       "approach": "Nächster Halt: {name}. Bitte halten Sie Ihr Gepäck bereit und bleiben Sie sitzen, bis der Bus hält.",
       "arrive": "Wir sind in {name}. Bitte nehmen Sie Ihr Gepäck mit und achten Sie auf die Stufen. Weiterreisende bleiben bitte im Bus.",
       "approach_terminal": "Wir erreichen in Kürze unsere Endhaltestelle {name}. Bitte kontrollieren Sie, ob Sie alle persönlichen Gegenstände bei sich haben.",
-      "arrive_terminal": "Endhaltestelle {name}. Bitte nehmen Sie beim Aussteigen Ihr gesamtes Gepäck mit. Vielen Dank und eine gute Weiterreise."
+      "arrive_terminal": "Endhaltestelle {name}. Bitte nehmen Sie beim Aussteigen Ihr gesamtes Gepäck mit. Vielen Dank und eine gute Weiterreise.",
+      "depart": "Bus fährt ab. Bitte sitzen bleiben, festhalten und von den Türen zurücktreten.",
+      "refuel": "Kurzer Tankstopp voraus. Bitte keine elektronischen Geräte oder Handys benutzen und im Bus bleiben."
     },
     "ja": {
       "welcome": "{terminal}行きのバスにご乗車いただき、ありがとうございます。次は{name}です。シートベルトをお締めください。",
@@ -98,7 +120,9 @@
       "approach": "まもなく{name}です。お降りのお客様はお手荷物をご確認のうえ、停車してからお立ちください。",
       "arrive": "{name}に到着しました。お忘れ物と足元にご注意ください。引き続きご乗車のお客様は車内でお待ちください。",
       "approach_terminal": "まもなく終点の{name}です。お手荷物をすべてお確かめください。",
-      "arrive_terminal": "終点の{name}です。お忘れ物のないようお降りください。ご乗車ありがとうございました。"
+      "arrive_terminal": "終点の{name}です。お忘れ物のないようお降りください。ご乗車ありがとうございました。",
+      "depart": "まもなく発車します。しっかりおつかまりになり、ドアから離れてください。",
+      "refuel": "前方で一時停車し給油します。電子機器の使用や通話はお控えいただき、車内でお待ちください。"
     }
   },
   "formal": {
@@ -108,7 +132,9 @@
       "approach": "Ladies and gentlemen, we will shortly arrive at {name}. Passengers leaving the coach here are requested to prepare their belongings. For your safety, please remain seated until the coach has come to a complete stop.",
       "arrive": "Ladies and gentlemen, we have arrived at {name}. Passengers leaving the coach here are requested to check their seats and take all personal belongings. Please leave in an orderly manner and mind your step. Passengers travelling further should remain on board.",
       "approach_terminal": "Ladies and gentlemen, we will shortly arrive at {name}, the final stop of this service. Please check your seat and the luggage rack to ensure that nothing has been left behind. Remain seated until the coach has come to a complete stop.",
-      "arrive_terminal": "Ladies and gentlemen, this service has arrived at its final stop, {name}. All passengers are requested to take their luggage and leave the coach in an orderly manner. Thank you for travelling with us. We wish you a pleasant onward journey."
+      "arrive_terminal": "Ladies and gentlemen, this service has arrived at its final stop, {name}. All passengers are requested to take their luggage and leave the coach in an orderly manner. Thank you for travelling with us. We wish you a pleasant onward journey.",
+      "depart": "Coach departing. Please stay seated, hold on, and keep clear of the doors.",
+      "refuel": "Ladies and gentlemen, please note that we will shortly make a brief stop at the service station ahead to refuel. For your safety, please refrain from using mobile phones or other electronic devices, and remain on board the coach. Thank you for your cooperation."
     },
     "zh": {
       "welcome": "各位旅客，您好。欢迎乘坐本次班车。本次班车开往{terminal}，下一停靠站是{name}。车辆现已出发。为了您的乘车安全，请全程系好安全带，将行李妥善放置，保持车内通道畅通。祝您旅途平安、愉快。",
@@ -116,7 +142,9 @@
       "approach": "各位旅客，请注意。车辆即将到达{name}站。请在本站下车的旅客提前整理随身行李。为了您的安全，请在车辆完全停稳后，再起身准备下车。",
       "arrive": "各位旅客，{name}站已经到达。请在本站下车的旅客检查座位，携带好全部随身物品，有序下车，注意脚下安全。继续乘车的旅客，请在车内等候下一次发车。",
       "approach_terminal": "各位旅客，请注意。车辆即将到达本次班车的终点站，{name}。请您检查座位及行李架，整理好全部随身物品。待车辆完全停稳后，再有序下车。",
-      "arrive_terminal": "各位旅客，本次班车的终点站，{name}站已经到达。请全体旅客携带好行李和随身物品，有序下车。感谢您对本次旅程的支持与配合。祝您一路顺利，期待与您再次相伴。"
+      "arrive_terminal": "各位旅客，本次班车的终点站，{name}站已经到达。请全体旅客携带好行李和随身物品，有序下车。感谢您对本次旅程的支持与配合。祝您一路顺利，期待与您再次相伴。",
+      "depart": "车辆即将启动，请坐稳扶好，不要靠近车门。",
+      "refuel": "各位旅客，请注意。车辆即将在前方加油站临时停车加油。为了您的安全，加油期间请勿使用手机等电子设备或拨打电话，请留在车内不要下车，感谢您的配合。"
     },
     "de": {
       "welcome": "Sehr geehrte Fahrgäste, herzlich willkommen zu unserer Fahrt nach {terminal}. Unser nächster Halt ist {name}. Der Bus ist nun abgefahren. Zu Ihrer Sicherheit bitten wir Sie, während der gesamten Fahrt angeschnallt zu bleiben und den Gang von Gepäck freizuhalten. Wir wünschen Ihnen eine sichere und angenehme Reise.",
@@ -124,7 +152,9 @@
       "approach": "Sehr geehrte Fahrgäste, wir erreichen in Kürze {name}. Fahrgäste, die hier aussteigen, bitten wir, ihre persönlichen Gegenstände bereitzuhalten. Bitte bleiben Sie zu Ihrer Sicherheit sitzen, bis der Bus vollständig zum Stillstand gekommen ist.",
       "arrive": "Sehr geehrte Fahrgäste, wir haben {name} erreicht. Bitte kontrollieren Sie vor dem Aussteigen Ihren Sitzplatz und nehmen Sie alle persönlichen Gegenstände mit. Steigen Sie nacheinander aus und achten Sie auf die Stufen. Weiterreisende Fahrgäste bleiben bitte im Bus.",
       "approach_terminal": "Sehr geehrte Fahrgäste, wir erreichen in Kürze unsere Endhaltestelle {name}. Bitte kontrollieren Sie Ihren Sitzplatz und die Gepäckablage und halten Sie Ihr gesamtes Gepäck bereit. Bleiben Sie sitzen, bis der Bus vollständig zum Stillstand gekommen ist.",
-      "arrive_terminal": "Sehr geehrte Fahrgäste, wir haben die Endhaltestelle unserer Fahrt, {name}, erreicht. Bitte nehmen Sie Ihr gesamtes Gepäck mit und verlassen Sie den Bus nacheinander. Wir danken Ihnen für Ihre Reise mit uns und wünschen Ihnen eine angenehme Weiterreise."
+      "arrive_terminal": "Sehr geehrte Fahrgäste, wir haben die Endhaltestelle unserer Fahrt, {name}, erreicht. Bitte nehmen Sie Ihr gesamtes Gepäck mit und verlassen Sie den Bus nacheinander. Wir danken Ihnen für Ihre Reise mit uns und wünschen Ihnen eine angenehme Weiterreise.",
+      "depart": "Bus fährt ab. Bitte sitzen bleiben, festhalten und von den Türen zurücktreten.",
+      "refuel": "Sehr geehrte Fahrgäste, wir legen in Kürze an der nächsten Tankstelle einen kurzen Tankstopp ein. Zu Ihrer Sicherheit bitten wir Sie, während des Tankens keine Mobiltelefone oder anderen elektronischen Geräte zu benutzen und im Bus sitzen zu bleiben. Vielen Dank für Ihr Verständnis."
     },
     "ja": {
       "welcome": "本日は当バスにご乗車いただき、誠にありがとうございます。このバスは{terminal}行きでございます。次の停車地は{name}です。ただいま発車いたしました。安全のため、走行中はシートベルトをお締めになり、お手荷物は通路をふさがないようお収めください。皆様の旅が快適なものとなりますよう、ご案内申し上げます。",
@@ -132,7 +162,9 @@
       "approach": "お客様にご案内いたします。まもなく{name}に到着いたします。こちらでお降りのお客様は、お手荷物をおまとめください。安全のため、バスが完全に停車してから、席をお立ちくださいますようお願いいたします。",
       "arrive": "お客様にご案内いたします。{name}に到着いたしました。お降りの際は座席をご確認のうえ、お手荷物をすべてお持ちになり、順番にお降りください。お足元にご注意ください。引き続きご乗車のお客様は、車内で次の発車をお待ちください。",
       "approach_terminal": "お客様にご案内いたします。まもなく、このバスの終点、{name}に到着いたします。座席や荷物棚にお忘れ物がないかお確かめのうえ、お手荷物をおまとめください。バスが完全に停車してから、順番にお降りください。",
-      "arrive_terminal": "お客様にご案内いたします。このバスは終点の{name}に到着いたしました。すべてのお客様は、お手荷物をお持ちになり、順番にお降りください。本日はご乗車いただき、誠にありがとうございました。またのご利用を心よりお待ち申し上げます。"
+      "arrive_terminal": "お客様にご案内いたします。このバスは終点の{name}に到着いたしました。すべてのお客様は、お手荷物をお持ちになり、順番にお降りください。本日はご乗車いただき、誠にありがとうございました。またのご利用を心よりお待ち申し上げます。",
+      "depart": "まもなく発車します。しっかりおつかまりになり、ドアから離れてください。",
+      "refuel": "お客様にご案内いたします。まもなく前方の給油所にて、一時停車し給油を行います。安全のため、給油中は携帯電話などの電子機器のご使用や通話はお控えいただき、降車せず車内でお待ちください。ご協力をお願いいたします。"
     }
   }
 }

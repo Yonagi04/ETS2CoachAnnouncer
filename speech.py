@@ -34,7 +34,15 @@ def resource_path(name):
     return external
 LANGUAGES = ("en", "zh", "de", "ja")
 LANGUAGE_NAMES = {"en": "English", "zh": "中文", "de": "Deutsch", "ja": "日本語"}
-EVENTS = ("welcome", "next", "approach", "arrive", "approach_terminal", "arrive_terminal")
+ROUTE_EVENTS = ("welcome", "next", "approach", "arrive", "approach_terminal", "arrive_terminal")
+SPECIAL_EVENTS = ("depart", "refuel")
+EVENTS = ROUTE_EVENTS + SPECIAL_EVENTS
+EVENT_RATE_OFFSETS = {"depart": 20}
+DEPART_BEEP_COUNT = 7
+DEPART_BEEP_GAP_MS = 120
+DEPART_BEEP_FREQ_HZ = 640.0
+DEPART_BEEP_DURATION_S = 5.0
+DEPART_BEEP_CACHE_NAME = "depart-beep-7-v3.wav"
 TTS_ENGINES = ("edge", "sapi")
 FALLBACK_ENGINES = ("none", "sapi")
 DEFAULT_PREWARM_WORKERS = 4
@@ -122,14 +130,21 @@ def normalize_sapi_rate(value):
     return max(-10, min(10, round(pct / 5)))
 
 
-def edge_rate_for(settings, language):
+def edge_rate_for(settings, language, rate_offset=0):
     raw = (settings.rates or {}).get(language, settings.rate)
-    return normalize_edge_rate(raw)
+    base = normalize_edge_rate(raw)
+    if not rate_offset:
+        return base
+    pct = max(-50, min(100, int(base[:-1]) + int(rate_offset)))
+    return f"{pct:+d}%"
 
 
-def sapi_rate_for(settings, language):
+def sapi_rate_for(settings, language, rate_offset=0):
     raw = (settings.rates or {}).get(language, settings.rate)
-    return normalize_sapi_rate(raw)
+    base = normalize_sapi_rate(raw)
+    if not rate_offset:
+        return base
+    return max(-10, min(10, base + round(int(rate_offset) / 5)))
 
 
 @dataclass(frozen=True)
@@ -281,6 +296,7 @@ class Utterance:
     text: str
     event: str
     stop_id: str
+    rate_offset: int = 0
 
     @property
     def audio_file(self):
@@ -288,8 +304,11 @@ class Utterance:
         return f"{self.language}/{digest}.wav"
 
     def record(self):
-        return {"language": self.language, "text": self.text, "event": self.event,
+        data = {"language": self.language, "text": self.text, "event": self.event,
                 "stop_id": self.stop_id, "audio_file": self.audio_file}
+        if self.rate_offset:
+            data["rate_offset"] = self.rate_offset
+        return data
 
 
 class Scripts:
@@ -398,14 +417,28 @@ class Scripts:
                         result.append(utterance)
         return tuple(result)
 
+    def render_special_events(self):
+        """Return ordered utterances for built-in driver alerts (depart & refuel)."""
+        result = []
+        for event in SPECIAL_EVENTS:
+            result.extend(self.render_preview(event=event))
+        return tuple(result)
+
     def render_preview(self, event="welcome", stop_id="alpha", stop_name="科隆",
                        terminal_id="beta", terminal_name="杜塞尔多夫", custom_text=None):
         if event not in EVENTS:
             raise ValueError("Unknown preview event: " + str(event))
+        rate_offset = EVENT_RATE_OFFSETS.get(event, 0)
         if custom_text is not None:
             if len(self.settings.languages) != 1:
                 raise ValueError("--text requires a single --lang")
-            return (Utterance(self.settings.languages[0], custom_text, event, stop_id),)
+            return (Utterance(self.settings.languages[0], custom_text, event, stop_id, rate_offset=rate_offset),)
+        if event in SPECIAL_EVENTS:
+            result = []
+            for language in self.settings.languages:
+                text = self.styles[self.settings.style][language][event]
+                result.append(Utterance(language, text, event, event, rate_offset=rate_offset))
+            return tuple(result)
         use_terminal = event in ("approach_terminal", "arrive_terminal")
         active_id = terminal_id if use_terminal else stop_id
         active_name = terminal_name if use_terminal else stop_name
@@ -414,7 +447,7 @@ class Scripts:
             name = self.station(active_id, language, active_name)
             terminal = self.station(terminal_id, language, terminal_name)
             text = self.styles[self.settings.style][language][event].format(name=name, terminal=terminal)
-            result.append(Utterance(language, text, event, active_id))
+            result.append(Utterance(language, text, event, active_id, rate_offset=rate_offset))
         return tuple(result)
 
 
@@ -589,6 +622,61 @@ def generate_chime_wav(destination, samplerate=24000):
     return destination
 
 
+def generate_depart_beep_wav(destination, samplerate=24000, count=DEPART_BEEP_COUNT, freq=DEPART_BEEP_FREQ_HZ):
+    """Synthesize departure alert beeps (7 'du' tones totaling 5.0s) as 16-bit PCM WAV."""
+    destination = Path(destination)
+    if count < 1:
+        raise ValueError("count must be at least 1")
+    beep_dur = 0.45
+    gap_dur = 0.30
+    period = beep_dur + gap_dur
+    ramp = 0.012
+    tail = 0.05
+    duration = (count - 1) * period + beep_dur + tail
+    total = int(samplerate * duration)
+    raw = [0.0] * total
+    peak = 0.0
+    two_pi = 2.0 * math.pi
+    for beep_idx in range(count):
+        start_t = beep_idx * period
+        start_i = int(start_t * samplerate)
+        end_i = min(total, int((start_t + beep_dur) * samplerate))
+        for i in range(start_i, end_i):
+            tau = (i / samplerate) - start_t
+            rem = beep_dur - tau
+            if tau < ramp:
+                env = 0.5 * (1.0 - math.cos(math.pi * tau / ramp))
+            elif rem < ramp:
+                env = 0.5 * (1.0 - math.cos(math.pi * max(0.0, rem) / ramp))
+            else:
+                env = 1.0
+            sample = env * (
+                0.90 * math.sin(two_pi * freq * tau)
+                + 0.08 * math.sin(two_pi * 2.0 * freq * tau)
+                + 0.02 * math.sin(two_pi * 3.0 * freq * tau)
+            )
+            raw[i] = sample
+            mag = abs(sample)
+            if mag > peak:
+                peak = mag
+    scale = (0.48 * 32767.0) / peak if peak > 0 else 0.0
+    samples = array("h", (max(-32768, min(32767, round(v * scale))) for v in raw))
+    if sys.byteorder != "little":
+        samples.byteswap()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=destination.parent, suffix=".wav", delete=False) as pending:
+        pending_path = Path(pending.name)
+    try:
+        with wave.open(str(pending_path), "wb") as output:
+            output.setparams((1, 2, samplerate, 0, "NONE", "not compressed"))
+            output.writeframes(samples.tobytes())
+        pcm16(pending_path)
+        pending_path.replace(destination)
+    finally:
+        pending_path.unlink(missing_ok=True)
+    return destination
+
+
 def pcm16(path):
     with wave.open(str(path), "rb") as stream:
         if stream.getsampwidth() != 2 or stream.getnchannels() not in (1, 2) or stream.getcomptype() != "NONE":
@@ -690,7 +778,7 @@ class AudioLibrary:
     def edge_cache_path(self, utterance, voice=None, rate=None, settings=None):
         settings = settings or self.settings
         voice = voice or self.edge_voice_for(utterance.language, settings=settings)
-        rate = rate if rate is not None else edge_rate_for(settings, utterance.language)
+        rate = rate if rate is not None else edge_rate_for(settings, utterance.language, utterance.rate_offset)
         digest = hashlib.sha256(json.dumps(
             ["edge", utterance.text, utterance.language, voice, rate],
             ensure_ascii=False,
@@ -724,7 +812,7 @@ class AudioLibrary:
         if self._sapi_voices is not None:
             voice = self._select_sapi_voice(utterance.language, use_primary_voices=True, settings=settings)
             if voice is not None:
-                rate = sapi_rate_for(settings, utterance.language)
+                rate = sapi_rate_for(settings, utterance.language, utterance.rate_offset)
                 return self._valid_cached(self.sapi_cache_path(utterance, voice["name"], rate, settings=settings))
         return False
 
@@ -742,7 +830,7 @@ class AudioLibrary:
     def _resolve_edge(self, utterance, settings=None):
         settings = settings or self.settings
         voice = self.edge_voice_for(utterance.language, settings=settings)
-        rate = edge_rate_for(settings, utterance.language)
+        rate = edge_rate_for(settings, utterance.language, utterance.rate_offset)
         cached = self.edge_cache_path(utterance, voice, rate, settings=settings)
         if self._valid_cached(cached):
             return cached
@@ -761,7 +849,7 @@ class AudioLibrary:
         voice = self._select_sapi_voice(utterance.language, use_primary_voices=use_primary_voices, settings=settings)
         if voice is None:
             raise ValueError(f"{utterance.language} 缺少对应音色或录音；请安装该语言音色，或导入 audio/{utterance.audio_file}")
-        rate = sapi_rate_for(settings, utterance.language)
+        rate = sapi_rate_for(settings, utterance.language, utterance.rate_offset)
         cached = self.sapi_cache_path(utterance, voice["name"], rate, settings=settings)
         if self._valid_cached(cached):
             return cached
@@ -817,6 +905,17 @@ class AudioLibrary:
             if self._valid_cached(cached):
                 return cached
             generate_chime_wav(cached)
+        return cached
+
+    def resolve_depart_beep(self):
+        settings = self.settings
+        cached = settings.audio_dir / "cache" / "chime" / DEPART_BEEP_CACHE_NAME
+        if self._valid_cached(cached):
+            return cached
+        with self._path_lock(cached):
+            if self._valid_cached(cached):
+                return cached
+            generate_depart_beep_wav(cached)
         return cached
 
 
@@ -913,6 +1012,10 @@ class Speaker:
                 self.library.resolve_chime()
             except (OSError, RuntimeError, ValueError, wave.Error, EOFError):
                 pass
+        try:
+            self.library.resolve_depart_beep()
+        except (OSError, RuntimeError, ValueError, wave.Error, EOFError):
+            pass
         total = len(utterances)
         pending_items = [item for item in utterances if not self.library.is_cached(item)]
         pending = len(pending_items)
@@ -1065,6 +1168,7 @@ class Speaker:
             return
         messages = tuple(messages)
         chime_played = False
+        played_any = False
         last_index = len(messages) - 1
         futures = []
         try:
@@ -1139,6 +1243,7 @@ class Speaker:
                             "phase": "playing",
                         }
                     self._play_wav(source, self.settings.volume, cancelled)
+                    played_any = True
                     if self.closed.is_set() or cancelled.is_set():
                         return
                     if index < last_index and self.settings.gap_ms:
@@ -1149,6 +1254,27 @@ class Speaker:
                         (message.language, type(error).__name__),
                         "语音不可用（已保留文字播报）：",
                         error,
+                    )
+            if (played_any and any(m.event == "depart" for m in messages)
+                    and self.settings.volume > 0 and not self.closed.is_set() and not cancelled.is_set()):
+                if DEPART_BEEP_GAP_MS and cancelled.wait(DEPART_BEEP_GAP_MS / 1000):
+                    return
+                try:
+                    beep_source = self.library.resolve_depart_beep()
+                    with self.lock:
+                        self._now_playing = {
+                            "language": "PA",
+                            "event": "depart",
+                            "stop_id": first.stop_id,
+                            "text": f"起步提示音（{DEPART_BEEP_COUNT} 声）",
+                            "phase": "alert",
+                        }
+                    self._play_wav(beep_source, self.settings.volume, cancelled)
+                except (OSError, RuntimeError, ValueError, wave.Error, EOFError) as beep_error:
+                    self._warn_once(
+                        ("depart_beep", type(beep_error).__name__),
+                        "起步提示音不可用（已跳过）：",
+                        beep_error,
                     )
         finally:
             for future in futures:

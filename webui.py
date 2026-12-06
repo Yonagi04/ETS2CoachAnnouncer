@@ -12,8 +12,9 @@ import threading
 import time
 from urllib.parse import parse_qs, urlparse
 
-from speech import (AudioLibrary, DEFAULT_EDGE_VOICES, EVENTS,
-                    LANGUAGES, ROOT, Scripts, Utterance, apply_volume,
+from speech import (AudioLibrary, DEFAULT_EDGE_VOICES, DEPART_BEEP_COUNT,
+                    DEPART_BEEP_GAP_MS, EVENTS, LANGUAGES, ROOT,
+                    SPECIAL_EVENTS, Scripts, Utterance, apply_volume,
                     clean_stop_text, edge_rate_for, edge_voices, installed_voices,
                     parse_rate_value, resource_path, sapi_rate_for)
 
@@ -32,6 +33,10 @@ DEMO_STOPS = (
     ("alpha", "科隆", "city"),
     ("beta", "杜塞尔多夫", "city"),
 )
+SPECIAL_EVENT_NAMES = {
+    "depart": "发车安全提示",
+    "refuel": "加油站安全提示",
+}
 
 
 def _is_usable_lan_ip(ip):
@@ -423,11 +428,16 @@ class CoachRuntime:
             else:
                 self._library.settings = new_settings
 
-            if (tts_changed and self.speaker is not None and new_settings.prewarm
-                    and self._sample and (self._sample.flags & ACTIVE) and self._sample.route):
-                planned = new_scripts.render_route(
-                    self._sample, include_approach=(self.threshold > 0), start_stage=self._sample.stage
-                )
+            if tts_changed and self.speaker is not None and new_settings.prewarm:
+                if self._sample and (self._sample.flags & ACTIVE) and self._sample.route:
+                    planned = (
+                        new_scripts.render_route(
+                            self._sample, include_approach=(self.threshold > 0), start_stage=self._sample.stage
+                        )
+                        + new_scripts.render_special_events()
+                    )
+                else:
+                    planned = new_scripts.render_special_events()
                 self.speaker.prewarm(planned)
         return self.snapshot()
 
@@ -501,10 +511,14 @@ class CoachRuntime:
             library = self._library
             chime = self.settings.chime
             gap_ms = self.settings.gap_ms
+        has_depart_beep = any(m.event == "depart" for m in messages)
         return {
             "chime_enabled": bool(chime.enabled and chime.volume > 0),
             "chime_gap_ms": chime.gap_ms,
             "gap_ms": gap_ms,
+            "post_audio_url": "/api/audio/depart-beep" if has_depart_beep else None,
+            "post_audio_gap_ms": DEPART_BEEP_GAP_MS if has_depart_beep else 0,
+            "post_audio_label": f"起步提示音（{DEPART_BEEP_COUNT} 声）" if has_depart_beep else None,
             "utterances": [
                 {**m.record(), "cached": library.is_cached(m)}
                 for m in messages
@@ -516,7 +530,10 @@ class CoachRuntime:
             raise RuntimeError("当前未启用电脑端播放（--no-voice 或非 Windows 环境），请使用“本机试听”")
         messages = self.render_preview_messages(payload)
         first = messages[0]
-        stop_name = str(payload.get("stop_name") or first.stop_id)
+        if first.event in SPECIAL_EVENT_NAMES:
+            stop_name = SPECIAL_EVENT_NAMES[first.event]
+        else:
+            stop_name = str(payload.get("stop_name") or first.stop_id)
         self.speaker.put(messages)
         self.record_announcement(first.event, first.stop_id, stop_name, None, messages, source="manual_ui")
         return {"queued": True, "utterances": [m.record() for m in messages]}
@@ -534,12 +551,13 @@ class CoachRuntime:
             scripts = self.scripts
             settings = self.settings
         if sample and (sample.flags & ACTIVE) and sample.route:
-            utterances = scripts.render_route(sample, include_approach=(self.threshold > 0), start_stage=sample.stage)
+            utterances = list(scripts.render_route(sample, include_approach=(self.threshold > 0), start_stage=sample.stage))
         else:
             utterances = []
             for event in ("welcome", "approach", "arrive", "next", "approach_terminal", "arrive_terminal"):
                 utterances.extend(scripts.render_preview(event=event))
-            utterances = tuple(utterances)
+        utterances.extend(scripts.render_special_events())
+        utterances = tuple(utterances)
         self.speaker.prewarm(utterances, force=True)
         return {"started": True, "total": len(utterances)}
 
@@ -558,7 +576,19 @@ class CoachRuntime:
             apply_volume(source, out, chime_vol)
             return out.read_bytes()
 
-    def synthesize_wav_bytes(self, language, text):
+    def depart_beep_wav_bytes(self):
+        with self.lock:
+            library = self._library
+            volume = self.settings.volume
+        if volume == 0:
+            return None
+        source = library.resolve_depart_beep()
+        with tempfile.TemporaryDirectory(prefix="coach-web-beep-") as directory:
+            out = Path(directory) / "depart-beep.wav"
+            apply_volume(source, out, volume)
+            return out.read_bytes()
+
+    def synthesize_wav_bytes(self, language, text, rate_offset=0):
         if language not in LANGUAGES:
             raise ValueError("language must be one of en, zh, de, ja")
         text = str(text or "").strip()
@@ -566,10 +596,14 @@ class CoachRuntime:
             raise ValueError("text cannot be empty")
         if len(text) > 1000:
             raise ValueError("text is too long (max 1000 chars)")
+        if rate_offset is None:
+            rate_offset = 0
+        if type(rate_offset) is bool or not isinstance(rate_offset, int) or not -50 <= rate_offset <= 100:
+            raise ValueError("rate_offset must be an integer from -50 to 100")
         with self.lock:
             library = self._library
             volume = self.settings.volume
-        utterance = Utterance(language, text, "preview", "preview")
+        utterance = Utterance(language, text, "preview", "preview", rate_offset=rate_offset)
         source = library.resolve(utterance)
         with tempfile.TemporaryDirectory(prefix="coach-web-wav-") as directory:
             out = Path(directory) / "utterance.wav"
@@ -671,6 +705,12 @@ class _CoachRequestHandler(BaseHTTPRequestHandler):
                     self._send_bytes(204, b"", "audio/wav")
                 else:
                     self._send_bytes(200, data, "audio/wav")
+            elif path == "/api/audio/depart-beep":
+                data = runtime.depart_beep_wav_bytes()
+                if data is None:
+                    self._send_bytes(204, b"", "audio/wav")
+                else:
+                    self._send_bytes(200, data, "audio/wav")
             elif not path.startswith("/api/"):
                 self._serve_static(path)
             else:
@@ -699,7 +739,11 @@ class _CoachRequestHandler(BaseHTTPRequestHandler):
             elif path == "/api/prewarm":
                 self._send_json(200, runtime.trigger_prewarm())
             elif path == "/api/audio/synthesize":
-                data = runtime.synthesize_wav_bytes(body.get("language"), body.get("text"))
+                data = runtime.synthesize_wav_bytes(
+                    body.get("language"),
+                    body.get("text"),
+                    body.get("rate_offset", 0),
+                )
                 self._send_bytes(200, data, "audio/wav")
             else:
                 self._send_json(404, {"error": "Unknown API endpoint"})

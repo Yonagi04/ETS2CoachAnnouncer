@@ -488,6 +488,8 @@ def main(argv=None):
         from webui import CoachRuntime, CoachWebServer
         stations=Stations(args.map)
         speaker=None if args.no_voice or os.name!="nt" else Speaker(settings,synchronous=False)
+        if speaker and settings.prewarm:
+            speaker.prewarm(scripts.render_special_events())
         runtime=CoachRuntime(settings,scripts,speaker=speaker,stations=stations,
                              config_path=args.config,mode="web_only",threshold=args.threshold)
         web_server=None
@@ -527,6 +529,8 @@ def main(argv=None):
     print("音色/语速："+_voice_summary(settings),flush=True)
     reader=None if args.demo else Reader()
     speaker=None if args.no_voice or os.name!="nt" else Speaker(settings,args.demo)
+    if not args.demo and speaker and settings.prewarm:
+        speaker.prewarm(scripts.render_special_events())
     runtime=None
     web_server=None
     start_web = (not args.no_web) and (args.web or not args.demo)
@@ -566,7 +570,7 @@ def main(argv=None):
                                               "stages":[asdict(leg) for leg in s.route]},ensure_ascii=False)+"\n")
                         log.flush()
                         if speaker and cur_settings.prewarm:
-                            planned = cur_scripts.render_route(s, include_approach=(args.threshold > 0), start_stage=s.stage)
+                            planned = cur_scripts.render_route(s, include_approach=(args.threshold > 0), start_stage=s.stage) + cur_scripts.render_special_events()
                             speaker.prewarm(planned)
                     target=(s.session,s.trip,s.stage,s.stop)
                     if s.stage < s.count-1 and stations.lookup(s) is None and target not in missing_targets:

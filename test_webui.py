@@ -93,7 +93,12 @@ class WebUITests(unittest.TestCase):
         status, ctype, html = http_bytes(f"{self.base}/")
         self.assertEqual(status, 200)
         self.assertIn("text/html", ctype)
-        self.assertIn("ETS2 客车播报控制台", html.decode("utf-8"))
+        decoded_html = html.decode("utf-8")
+        self.assertIn("ETS2 客车播报控制台", decoded_html)
+        self.assertIn("btn-quick-depart", decoded_html)
+        self.assertIn("btn-quick-refuel", decoded_html)
+        self.assertIn("https://github.com/Yonagi04/ETS2CoachAnnouncer", decoded_html)
+        self.assertIn("github-icon", decoded_html)
         status_js, ctype_js, js = http_bytes(f"{self.base}/app.js")
         self.assertEqual(status_js, 200)
         self.assertIn("javascript", ctype_js)
@@ -274,6 +279,59 @@ class WebUITests(unittest.TestCase):
         local_url, lan_urls = detect_lan_urls("0.0.0.0", 8765)
         self.assertEqual(local_url, "http://127.0.0.1:8765")
         self.assertTrue(all(u.endswith(":8765") for u in lan_urls))
+
+    def test_depart_and_refuel_endpoints_and_post_beep_audio(self):
+        st_dep, dep = http_json(f"{self.base}/api/preview", method="POST", body={"event": "depart"})
+        self.assertEqual(st_dep, 200)
+        self.assertEqual(dep["post_audio_url"], "/api/audio/depart-beep")
+        self.assertGreater(dep["post_audio_gap_ms"], 0)
+        self.assertEqual(len(dep["utterances"]), 4)
+        self.assertTrue(all(u.get("rate_offset", 0) > 0 for u in dep["utterances"]))
+
+        st_beep, ct_beep, beep_bytes = http_bytes(f"{self.base}/api/audio/depart-beep")
+        self.assertEqual(st_beep, 200)
+        self.assertEqual(ct_beep, "audio/wav")
+        with wave.open(io.BytesIO(beep_bytes), "rb") as stream:
+            self.assertEqual((stream.getnchannels(), stream.getsampwidth(), stream.getframerate()), (1, 2, 24000))
+            self.assertAlmostEqual(stream.getnframes() / stream.getframerate(), 5.0, delta=0.05)
+
+        captured_rates = []
+
+        def fake_edge(text, voice, rate, destination):
+            captured_rates.append(rate)
+            make_wav(destination)
+            return destination
+
+        with patch("speech.synthesize_edge", side_effect=fake_edge):
+            st_syn, ct_syn, _ = http_bytes(
+                f"{self.base}/api/audio/synthesize",
+                method="POST",
+                body={"language": "zh", "text": "车辆即将启动，请坐稳扶好，不要靠近车门。", "rate_offset": 20},
+            )
+        self.assertEqual(st_syn, 200)
+        self.assertEqual(ct_syn, "audio/wav")
+        self.assertEqual(captured_rates, ["+15%"])
+
+        st_ref, ref = http_json(f"{self.base}/api/preview", method="POST", body={"event": "refuel"})
+        self.assertEqual(st_ref, 200)
+        self.assertIsNone(ref["post_audio_url"])
+        self.assertEqual(len(ref["utterances"]), 4)
+
+        ann_dep_st, _ = http_json(f"{self.base}/api/announce", method="POST", body={"event": "depart"})
+        ann_ref_st, _ = http_json(f"{self.base}/api/announce", method="POST", body={"event": "refuel"})
+        self.assertEqual((ann_dep_st, ann_ref_st), (200, 200))
+        _, state = http_json(f"{self.base}/api/state")
+        self.assertEqual(state["history"][0]["event"], "refuel")
+        self.assertEqual(state["history"][0]["stop_name"], "加油站安全提示")
+        self.assertEqual(state["history"][1]["event"], "depart")
+        self.assertEqual(state["history"][1]["stop_name"], "发车安全提示")
+
+        # Enabling prewarm and changing style triggers prewarm for depart & refuel even without an active route.
+        self.speaker.prewarm.reset_mock()
+        http_json(f"{self.base}/api/settings", method="POST", body={"prewarm": True, "style": "warm"})
+        self.assertEqual(self.speaker.prewarm.call_count, 1)
+        prewarmed = self.speaker.prewarm.call_args.args[0]
+        self.assertEqual({u.event for u in prewarmed}, {"depart", "refuel"})
 
 
 if __name__ == "__main__":

@@ -12,10 +12,12 @@ from unittest.mock import Mock, patch
 import wave
 
 from coach import ACTIVE, DEPARTED, Announcer, Leg, Sample, Stations, Stop, demo
-from speech import (AudioLibrary, ChimeSettings, EVENTS, LANGUAGES, ROOT,
-                    Scripts, Settings, Speaker, Utterance, apply_volume,
+from speech import (AudioLibrary, ChimeSettings, DEPART_BEEP_CACHE_NAME,
+                    DEPART_BEEP_COUNT, DEPART_BEEP_FREQ_HZ, EVENTS, LANGUAGES,
+                    ROOT, Scripts, Settings, Speaker, Utterance, apply_volume,
                     clean_stop_text, edge_rate_for, export_plan,
-                    generate_chime_wav, pcm16, sapi_rate_for)
+                    generate_chime_wav, generate_depart_beep_wav, pcm16,
+                    sapi_rate_for)
 
 def wav(path, values=(1000,-1000,0,30000,-30000)):
     samples=array("h",values)
@@ -248,6 +250,97 @@ class SpeechTests(unittest.TestCase):
             params,_=pcm16(chime_path)
             self.assertEqual((params.nchannels,params.sampwidth,params.framerate),(1,2,24000))
             self.assertGreater(params.nframes/params.framerate,1.0)
+
+    def test_depart_beep_wav_has_seven_distinct_pulses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            beep_path=generate_depart_beep_wav(Path(directory)/"depart-beep.wav")
+            params,_=pcm16(beep_path)
+            self.assertEqual((params.nchannels,params.sampwidth,params.framerate),(1,2,24000))
+            self.assertAlmostEqual(params.nframes/params.framerate,5.0,delta=0.05)
+            pcm=samples(beep_path)
+            # Measure 10ms windows and count transitions from silence to active beep tone.
+            step=params.framerate//100
+            active=[max(abs(v) for v in pcm[i:i+step])>1000 for i in range(0,len(pcm),step)]
+            pulses=sum(1 for i,flag in enumerate(active) if flag and (i==0 or not active[i-1]))
+            self.assertEqual(pulses,DEPART_BEEP_COUNT)
+            # Verify tone fundamental frequency is lowered (~640 Hz via zero crossings in first pulse steady state).
+            window=pcm[int(0.05*params.framerate):int(0.25*params.framerate)]
+            crossings=sum(1 for a,b in zip(window,window[1:]) if a<=0<b)
+            est_freq=crossings/0.20
+            self.assertAlmostEqual(est_freq,DEPART_BEEP_FREQ_HZ,delta=30)
+
+    def test_special_events_prewarm_caches_depart_refuel_and_alert_wavs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            settings=Settings(tts_engine="edge",fallback_engine="none",audio_dir=Path(directory),
+                              chime=ChimeSettings(enabled=True,volume=75),prewarm=True)
+            scripts=Scripts(settings)
+            special=scripts.render_special_events()
+            self.assertEqual(len(special),len(LANGUAGES)*2)
+            self.assertEqual({u.event for u in special},{"depart","refuel"})
+            def fake_edge(text,voice,rate,destination):
+                wav(destination)
+                return destination
+            with patch("speech.synthesize_edge",side_effect=fake_edge):
+                speaker=Speaker(settings,synchronous=True)
+                speaker.prewarm(special,spacing=0)
+                if speaker._prewarm_thread:
+                    speaker._prewarm_thread.join(timeout=5)
+                self.assertTrue(all(speaker.library.is_cached(u) for u in special))
+                self.assertTrue((Path(directory)/"cache"/"chime"/"builtin-pa-v1.wav").is_file())
+                self.assertTrue((Path(directory)/"cache"/"chime"/DEPART_BEEP_CACHE_NAME).is_file())
+                speaker.close()
+
+    def test_depart_uses_faster_rate_and_plays_seven_beeps_after_speech(self):
+        with tempfile.TemporaryDirectory() as directory:
+            settings=Settings(tts_engine="edge",fallback_engine="none",audio_dir=Path(directory),
+                              rates={"en":"-4%","zh":"-4%","de":"-4%","ja":"-4%"},gap_ms=0,
+                              chime=ChimeSettings(enabled=False))
+            scripts=Scripts(settings)
+            messages=scripts.render_preview(event="depart")
+            self.assertEqual([m.language for m in messages],list(LANGUAGES))
+            by_lang={m.language:m for m in messages}
+            self.assertEqual(by_lang["zh"].text,"车辆即将启动，请坐稳扶好，不要靠近车门。")
+            self.assertTrue(all(m.rate_offset>0 for m in messages))
+            self.assertEqual(edge_rate_for(settings,"zh",by_lang["zh"].rate_offset),"+16%")
+            self.assertEqual(sapi_rate_for(settings,"zh",by_lang["zh"].rate_offset),3)
+            captured_rates=[]
+            def fake_edge(text,voice,rate,destination):
+                captured_rates.append(rate)
+                wav(destination)
+                return destination
+            with patch("speech.synthesize_edge",side_effect=fake_edge):
+                fast_path=AudioLibrary(settings,[]).resolve(by_lang["zh"])
+                normal_path=AudioLibrary(settings,[]).resolve(replace(by_lang["zh"],rate_offset=0))
+            self.assertEqual(captured_rates,["+16%","-4%"])
+            self.assertNotEqual(fast_path,normal_path)
+            if sys.platform=="win32":
+                played=[]
+                sources={}
+                for lang in LANGUAGES:
+                    p=Path(directory)/f"{lang}.wav"
+                    wav(p)
+                    sources[lang]=p
+                with patch("winsound.PlaySound"):
+                    speaker=Speaker(settings,synchronous=True)
+                    speaker.library.resolve=lambda msg: sources[msg.language]
+                    speaker._play_wav=lambda src,vol,cancel: played.append(Path(src).stem)
+                    cancelled=Mock(spec=threading.Event)
+                    cancelled.is_set.return_value=False
+                    cancelled.wait.return_value=False
+                    speaker.play(messages,cancelled)
+                    self.assertEqual(played,[*LANGUAGES,Path(DEPART_BEEP_CACHE_NAME).stem])
+                    played.clear()
+                    speaker.library.resolve=Mock(side_effect=RuntimeError("no audio"))
+                    speaker.play(messages,cancelled)
+                    self.assertEqual(played,[])
+                    speaker.close()
+
+    def test_refuel_scripts_rendered_in_all_languages_without_rate_boost(self):
+        scripts=Scripts(Settings(style="formal"))
+        messages=scripts.render_preview(event="refuel")
+        self.assertEqual([m.language for m in messages],list(LANGUAGES))
+        self.assertTrue(all(m.rate_offset==0 and m.text.strip() for m in messages))
+        self.assertIn("加油",next(m.text for m in messages if m.language=="zh"))
 
     def test_changed_text_cannot_reuse_old_recording(self):
         original=Utterance("en","Next stop, Cologne.","next","koln")
